@@ -1,0 +1,7 @@
+{
+  "version": "2",
+  "verdicts": {
+    "python": "671457cbf3fde49d43580e036cd52360ffaa4ad2a5dd394a05a56ae476e2e184",
+    "clients/angular": "d7bfab81be84a0df2147bd00d5f1f370dd8c0fa203c255d3d62b4e04dca07905"
+  }
+}

@@ -1,0 +1,20 @@
+Copyright (c) 2026 K Ercan Turkarslan. All rights reserved.
+
+This notice covers every file in the folders whose names end in "-generated"
+(city-services-generated, helpdesk-generated, hotel-booking-generated and
+real-estate-generated). The Apache License 2.0 in the file LICENSE does not
+apply to them.
+
+You may view these files, on GitHub or in a copy made only for that purpose,
+to evaluate CruftFree.
+
+You may not copy, modify, distribute, sublicense, sell, run in production or
+otherwise use these files or any part of them, or create works derived from
+them, without a written agreement signed by the copyright holder.
+
+No licence is granted under any patent, trademark or other right of the
+copyright holder, whether expressly, by implication or otherwise.
+
+THE FILES ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THEM OR FROM THEIR USE.

@@ -1,0 +1,8 @@
+{
+  "version": "2",
+  "verdicts": {
+    "python": "346139202a058ed546e310f47a7b07f02cebb5e9e7a249e895f6aad4f5443dc4",
+    "clients/angular": "459fceac66501012b516ca97195997ace46f9b990facb43628dcdacfaa51a714",
+    "clients/flutter": "87732d9fbeaf935be3ae855b15342fcfe5163d8b6fd58b5b9b5cdbff1daf5853"
+  }
+}
