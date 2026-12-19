@@ -14,6 +14,7 @@ import os
 import tempfile
 import threading
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Final
@@ -124,6 +125,14 @@ def text_checks(report: Report) -> None:
         report.check("clean_message: empty reply refused", False, "no error")
     except llm.LlmUnavailable:
         report.check("clean_message: empty reply refused", True)
+    now = datetime.now(timezone.utc)
+    listing: dict[str, object] = {"models": [
+        {"name": "pinned", "expires_at": "2319-03-31T23:16:19.202243535Z", "context_length": 65536},
+        {"name": "brief", "expires_at": (now + timedelta(minutes=1)).isoformat(), "context_length": 32768},
+    ]}
+    held = [(c.model, c.keep_alive, c.context_tokens) for c in llm._resident_candidates("http://x", listing, now)]
+    report.check("a resident model keeps its residency and context window", held == [
+        ("pinned", llm.KEEP_ALIVE_INDEFINITE, 65536), ("brief", llm.KEEP_ALIVE_S, 32768)], str(held))
     os.environ[llm.CLAUDE_EXE_ENV] = str(Path(tempfile.gettempdir()) / "no-such-claude-binary")
     try:
         report.check("a named but missing Claude binary is not replaced by PATH", llm._claude_exe() is None)

@@ -16,6 +16,7 @@ no project settings, no hooks, and a neutral working directory.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -25,6 +26,7 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Final
 
@@ -47,7 +49,10 @@ REACHABLE_TIMEOUT_S: Final = 3
 LOCAL_TIMEOUT_S: Final = 180
 DEFAULT_CLAUDE_TIMEOUT_MS: Final = 300000
 MS_PER_S: Final = 1000
-KEEP_ALIVE: Final = "10m"
+KEEP_ALIVE_S: Final = 600
+KEEP_ALIVE_INDEFINITE: Final = -1
+#: Ollama reports a model it never unloads as one expiring about 292 years out.
+INDEFINITE_HORIZON: Final = timedelta(days=100 * 365)
 CONTEXT_TOKENS: Final = 16384
 TEMPERATURE: Final = 0.2
 
@@ -178,27 +183,62 @@ def _same_model(installed: str, wanted: str) -> bool:
     return installed == wanted or installed == f"{wanted}:latest"
 
 
-def local_candidates(settings: LlmSettings, report: Callable[[str], None]) -> list[tuple[str, str]]:
-    """``(base url, model)`` pairs to ask, best first: resident models, then installed preferred ones."""
-    resident: list[tuple[str, str]] = []
-    to_load: list[tuple[str, str]] = []
+@dataclass(frozen=True)
+class Candidate:
+    """One model on one host, with the residency and context window to ask for."""
+
+    base: str
+    model: str
+    keep_alive: int = KEEP_ALIVE_S
+    context_tokens: int = CONTEXT_TOKENS
+
+
+def _resident_candidates(base: str, listing: dict[str, object], now: datetime) -> list[Candidate]:
+    """The models an ``/api/ps`` *listing* holds, asked for as they are loaded.
+
+    A request's ``keep_alive`` replaces the residency a model has, and another context window reloads it, so
+    the residency is never shortened and the window is the loaded one.
+    """
+    entries = listing.get("models")
+    candidates = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict) or "name" not in entry or "embed" in str(entry["name"]):
+            continue
+        window = entry.get("context_length")
+        stated = entry.get("expires_at")
+        remaining = datetime.fromisoformat(stated) - now if isinstance(stated, str) else timedelta()
+        keep_alive = (
+            KEEP_ALIVE_INDEFINITE if remaining > INDEFINITE_HORIZON
+            else max(KEEP_ALIVE_S, math.ceil(remaining.total_seconds()))
+        )
+        tokens = window if isinstance(window, int) and window > 0 else CONTEXT_TOKENS
+        candidates.append(Candidate(base, str(entry["name"]), keep_alive, tokens))
+    return candidates
+
+
+def local_candidates(settings: LlmSettings, report: Callable[[str], None]) -> list[Candidate]:
+    """The models to ask, best first: resident models, then installed preferred ones."""
+    resident: list[Candidate] = []
+    to_load: list[Candidate] = []
     for host in settings.hosts:
         base = _base_url(host)
         try:
-            loaded = [n for n in _names(_fetch_json(f"{base}/api/ps", REACHABLE_TIMEOUT_S)) if "embed" not in n]
+            loaded = _resident_candidates(
+                base, _fetch_json(f"{base}/api/ps", REACHABLE_TIMEOUT_S), datetime.now(timezone.utc)
+            )
             installed = _names(_fetch_json(f"{base}/api/tags", REACHABLE_TIMEOUT_S))
         except (OSError, ValueError, urllib.error.URLError) as exc:
             report(f"  {host}: not reachable ({exc})")
             continue
         wanted = (settings.local_model,) if settings.local_model else settings.models
         if settings.local_model:
-            resident += [(base, n) for n in loaded if _same_model(n, settings.local_model)]
+            resident += [c for c in loaded if _same_model(c.model, settings.local_model)]
         else:
-            resident += [(base, n) for n in loaded]
+            resident += loaded
         if not loaded or settings.local_model:
             match = next((n for w in wanted for n in installed if _same_model(n, w)), None)
-            if match is not None and (base, match) not in resident:
-                to_load.append((base, match))
+            if match is not None and all((c.base, c.model) != (base, match) for c in resident):
+                to_load.append(Candidate(base, match))
         report(f"  {host}: {len(loaded)} model(s) in memory, {len(installed)} installed")
     return resident + to_load
 
@@ -214,13 +254,14 @@ def ask_local(
     candidates = local_candidates(settings, report)
     if not candidates:
         raise LlmUnavailable("No local model host is reachable with a usable model.")
-    for base, model in candidates:
+    for candidate in candidates:
+        base, model = candidate.base, candidate.model
         body: dict[str, object] = {
             "model": model,
             "stream": False,
             "think": False,
-            "keep_alive": KEEP_ALIVE,
-            "options": {"temperature": TEMPERATURE, "num_ctx": CONTEXT_TOKENS},
+            "keep_alive": candidate.keep_alive,
+            "options": {"temperature": TEMPERATURE, "num_ctx": candidate.context_tokens},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }
         try:

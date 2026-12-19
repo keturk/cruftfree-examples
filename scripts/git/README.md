@@ -51,7 +51,8 @@ The commit message (and the pull summary) comes from, in order:
 
 1. **A local model** served by Ollama. Hosts: `-LocalHosts`, else the `CRUFTFREE_LOCAL_LLM_HOSTS` setting,
    else `localhost`. Models: `-LocalModel`, else the `CRUFTFREE_LOCAL_LLM_MODELS` setting, else
-   `qwen3-coder:30b-ctx32k` then `qwen3.6:35b`; a model already loaded on a host is tried first.
+   `qwen3-coder:30b-ctx32k` then `qwen3.6:35b`; a model already loaded on a host is tried first, with the
+   context window it has and without shortening how long it stays loaded.
 2. **Claude Sonnet 5.5** through the Claude Code CLI (`-ClaudeModel`, default `claude-sonnet-5-5`). It runs
    as a plain text call: no tools, no project settings or hooks, a neutral working directory. If the CLI
    is not on `PATH`, or its shim is broken, set `CRUFTFREE_CLAUDE_EXE`.
