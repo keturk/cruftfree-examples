@@ -6,11 +6,12 @@ Local models are looked for on the hosts named by ``--local-hosts`` or the setti
 ``CRUFTFREE_LOCAL_LLM_HOSTS`` (comma separated, ``host`` or ``host:port``; default ``localhost``),
 which comes from the environment or the git-ignored settings file (``settings.py``).
 Host names belong to the machine, not to this repository, so none is written here. On each
-reachable host a model already in memory is used first; when none is resident, the first of the
-preferred models (``CRUFTFREE_LOCAL_LLM_MODELS``, comma separated) that the host has installed is
-asked, which loads it. A model that fails to answer hands over to the next one. When no local
-model answers, the Claude Code CLI is run with Claude Sonnet 5.5 as a pure text call: no tools,
-no project settings, no hooks, and a neutral working directory.
+reachable host only the preferred models are asked (``CRUFTFREE_LOCAL_LLM_MODELS``, comma separated,
+each ``model`` for every host or ``host=model`` for one). One already in memory is used first; when
+none of them is, the first the host has installed is asked, which loads it. A model that fails to
+answer hands over to the next one. When no local model answers, the Claude Code CLI is run with
+Claude Sonnet 5.5 as a pure text call: no tools, no project settings, no hooks, and a neutral working
+directory.
 """
 
 from __future__ import annotations
@@ -41,12 +42,14 @@ HOSTS_ENV: Final = machine.HOSTS
 MODELS_ENV: Final = machine.MODELS
 CLAUDE_EXE_ENV: Final = machine.CLAUDE_EXE
 DEFAULT_HOSTS: Final = ("localhost",)
-DEFAULT_MODELS: Final = ("qwen3-coder:30b-ctx32k", "qwen3.6:35b")
+DEFAULT_MODELS: Final = ("qwen3.8:27b", "qwen4:35b-a3b", "gpt-oss:120b")
 OLLAMA_PORT: Final = 11434
 DEFAULT_CLAUDE_MODEL: Final = "claude-sonnet-5-5"
 
 REACHABLE_TIMEOUT_S: Final = 3
 LOCAL_TIMEOUT_S: Final = 180
+#: For a request that has to load its model first, which can take minutes.
+LOAD_TIMEOUT_S: Final = 900
 DEFAULT_CLAUDE_TIMEOUT_MS: Final = 300000
 MS_PER_S: Final = 1000
 KEEP_ALIVE_S: Final = 600
@@ -191,6 +194,7 @@ class Candidate:
     model: str
     keep_alive: int = KEEP_ALIVE_S
     context_tokens: int = CONTEXT_TOKENS
+    timeout_s: int = LOCAL_TIMEOUT_S
 
 
 def _resident_candidates(base: str, listing: dict[str, object], now: datetime) -> list[Candidate]:
@@ -216,6 +220,18 @@ def _resident_candidates(base: str, listing: dict[str, object], now: datetime) -
     return candidates
 
 
+def models_for(host: str, models: tuple[str, ...]) -> tuple[str, ...]:
+    """The models to ask *host* for: the plain entries of *models*, and those written ``host=model`` for it."""
+    chosen = []
+    for entry in models:
+        name, separator, model = entry.partition("=")
+        if not separator:
+            chosen.append(entry)
+        elif name.strip() in (host, host.rsplit(":", 1)[0]):
+            chosen.append(model.strip())
+    return tuple(chosen)
+
+
 def local_candidates(settings: LlmSettings, report: Callable[[str], None]) -> list[Candidate]:
     """The models to ask, best first: resident models, then installed preferred ones."""
     resident: list[Candidate] = []
@@ -230,16 +246,16 @@ def local_candidates(settings: LlmSettings, report: Callable[[str], None]) -> li
         except (OSError, ValueError, urllib.error.URLError) as exc:
             report(f"  {host}: not reachable ({exc})")
             continue
-        wanted = (settings.local_model,) if settings.local_model else settings.models
-        if settings.local_model:
-            resident += [c for c in loaded if _same_model(c.model, settings.local_model)]
-        else:
-            resident += loaded
-        if not loaded or settings.local_model:
+        wanted = (settings.local_model,) if settings.local_model else models_for(host, settings.models)
+        held = [c for w in wanted for c in loaded if _same_model(c.model, w)]
+        resident += held
+        match = None
+        if not held:
             match = next((n for w in wanted for n in installed if _same_model(n, w)), None)
-            if match is not None and all((c.base, c.model) != (base, match) for c in resident):
-                to_load.append(Candidate(base, match))
-        report(f"  {host}: {len(loaded)} model(s) in memory, {len(installed)} installed")
+            if match is not None:
+                to_load.append(Candidate(base, match, timeout_s=LOAD_TIMEOUT_S))
+        in_memory = ", ".join(c.model for c in held) or "none"
+        report(f"  {host}: in memory {in_memory}" + (f"; to load {match}" if match else ""))
     return resident + to_load
 
 
@@ -265,7 +281,7 @@ def ask_local(
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         }
         try:
-            reply = _post_json(f"{base}/api/chat", body, LOCAL_TIMEOUT_S)
+            reply = _post_json(f"{base}/api/chat", body, candidate.timeout_s)
         except (OSError, ValueError, urllib.error.URLError) as exc:
             report(f"  {model} on {base}: no answer ({exc})")
             continue

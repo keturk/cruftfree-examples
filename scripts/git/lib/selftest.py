@@ -133,6 +133,10 @@ def text_checks(report: Report) -> None:
     held = [(c.model, c.keep_alive, c.context_tokens) for c in llm._resident_candidates("http://x", listing, now)]
     report.check("a resident model keeps its residency and context window", held == [
         ("pinned", llm.KEEP_ALIVE_INDEFINITE, 65536), ("brief", llm.KEEP_ALIVE_S, 32768)], str(held))
+    models = ("one.test=a:1", "two.test=b:1", "two.test=c:1", "any:1")
+    per_host = {host: llm.models_for(host, models) for host in ("one.test:11434", "two.test", "three.test")}
+    report.check("models: host=model applies to its host only", per_host == {
+        "one.test:11434": ("a:1", "any:1"), "two.test": ("b:1", "c:1", "any:1"), "three.test": ("any:1",)}, str(per_host))
     os.environ[llm.CLAUDE_EXE_ENV] = str(Path(tempfile.gettempdir()) / "no-such-claude-binary")
     try:
         report.check("a named but missing Claude binary is not replaced by PATH", llm._claude_exe() is None)
@@ -263,6 +267,7 @@ def run_self_test() -> int:
             return _run_checks(Path(scratch), settings_file)
         finally:
             os.environ.pop(machine.FILE_ENV, None)
+            os.environ.pop(machine.MODELS, None)
             os.environ.update(saved)
 
 
@@ -273,6 +278,7 @@ def _run_checks(root: Path, settings_file: Path) -> int:
     print("Settings file:")
     settings_checks(report, settings_file)
     with stand_in_server() as server:
+        os.environ[machine.MODELS] = MODEL_NAME
         remote = root / "remote.git"
         git(root, "init", "-q", "--bare", "-b", "main", str(remote))
         repo = setup_clone(remote, root / "a")
