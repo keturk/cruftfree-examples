@@ -233,7 +233,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             .where(reservationId: reservationId, status: ReservationStatus.Reserved)
             .all();
         transaction(productDb) {
-            foreach reservation in held {
+            for reservation in held {
                 let Product product = productDb.Product.findOrFail(reservation.productId);
                 product.inventory = product.inventory + reservation.quantity;
                 product.save();
@@ -246,7 +246,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
     // The order's own events settle the reservation, so nothing here calls OrderService.
     subscribe OrderEvents {
         on OrderConfirmed(UUID orderId, String customerId, String customerName, UUID? paymentId, UUID reservationId, Address shippingAddress, Array<JSON> items, Decimal estimatedWeight) {
-            foreach reservation in productDb.InventoryReservation.where(reservationId: reservationId, status: ReservationStatus.Reserved).all() {
+            for reservation in productDb.InventoryReservation.where(reservationId: reservationId, status: ReservationStatus.Reserved).all() {
                 reservation.status = ReservationStatus.Confirmed;
                 reservation.save();
             }
@@ -292,7 +292,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
     fn cardsOf(Array<productDb.Product> products) -> Array<ProductCard> {
         let Array<ProductCard> cards = [];
-        foreach product in products {
+        for product in products {
             cards.push(cardOf(product));
         }
         return cards;
@@ -304,7 +304,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         @path('/categories')
         get categories() : auth(public) -> Array<CategoryCard> {
             let Array<CategoryCard> cards = [];
-            foreach category in productDb.Category.orderBy(name: asc).all() {
+            for category in productDb.Category.orderBy(name: asc).all() {
                 cards.push(CategoryCard {
                     id: category.id,
                     name: category.name,
@@ -330,7 +330,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             }
             let Array<CartLine> lines = [];
             let Boolean changed = false;
-            foreach line in request.lines {
+            for line in request.lines {
                 let Product? product = productDb.Product.where(id: line.productId, status: ProductStatus.Active).first();
                 if (product == null || product.inventory == 0) {
                     changed = true;
@@ -376,7 +376,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             let Array<ProductReview> found = docdb.ProductReview.where(productId: productKey).orderBy(createdAt: desc).limit(50).all();
             let Array<ReviewCard> cards = [];
             let Int total = 0;
-            foreach review in found {
+            for review in found {
                 total = total + review.rating;
                 cards.push(ReviewCard {
                     authorName: review.authorName,
@@ -473,9 +473,9 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         @path('/tree')
         get catalogTree() : auth(required, providers: [identity], roles: [admin]) -> Array<CatalogNode> {
             let Array<CatalogNode> nodes = [];
-            foreach category in productDb.Category.orderBy(name: asc).all() {
+            for category in productDb.Category.orderBy(name: asc).all() {
                 let Array<CatalogNode> products = [];
-                foreach product in productDb.Product.where(categoryId: category.id).orderBy(name: asc).all() {
+                for product in productDb.Product.where(categoryId: category.id).orderBy(name: asc).all() {
                     products.push(CatalogNode { name: product.name, count: product.inventory, children: [] });
                 }
                 nodes.push(CatalogNode { name: category.name, count: products.length(), children: products });
@@ -499,7 +499,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         @path('/reserve')
         post reserveInventory(ReserveInventoryRequest request) : auth(service, providers: [platform]), hidden -> ReservationResponse {
             transaction(productDb) {
-                foreach item in request.items {
+                for item in request.items {
                     let Product product = productDb.Product.findOrFail(item.productId);
                     if (product.status != ProductStatus.Active) {
                         throw NotOnSaleError();
@@ -534,14 +534,14 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
                 .where(status: ReservationStatus.Reserved)
                 .where(expiresAt: lt(DateTime.now()))
                 .all();
-            foreach reservation in expired {
+            for reservation in expired {
                 releaseReservation(reservation.reservationId, ReservationStatus.Expired);
             }
         }
 
         // A page view only bumps a cheap counter. This copies the counters to the column the home page sorts on.
         job UpdatePopularProducts {
-            foreach product in productDb.Product.where(status: ProductStatus.Active).all() {
+            for product in productDb.Product.where(status: ProductStatus.Active).all() {
                 let Int views = redis.ProductViews.get(product.id.toString()) ?? 0;
                 product.viewCount = views;
                 product.save();

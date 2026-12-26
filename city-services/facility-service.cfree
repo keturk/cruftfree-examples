@@ -31,11 +31,11 @@ service cityservices.FacilityService('config/facility-service.ccfg') : version('
 
     jobs {
         job ConvertShapes {
-            foreach facility in facilityDb.Facility.whereNull(location).all() {
+            for facility in facilityDb.Facility.whereNull(location).all() {
                 facility.location = GeoShape.fromWkt(pointWkt(facility.latitude, facility.longitude));
                 facility.save();
             }
-            foreach park in facilityDb.Park.whereNull(boundary).all() {
+            for park in facilityDb.Park.whereNull(boundary).all() {
                 park.boundary = GeoShape.fromGeoJson(park.boundaryGeoJson);
                 park.save();
             }

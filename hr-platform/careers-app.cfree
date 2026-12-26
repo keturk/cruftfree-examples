@@ -47,7 +47,7 @@ app hr.Careers('config/careers-app.ccfg') : version('2.0.0') {
                         heading(role.title);
                         badge(role.department);
                         text(role.location);
-                        text(Msg.salaryLine(from: Fmt.money(role.salaryFrom), to: Fmt.money(role.salaryTo)));
+                        text(Msg.salaryLine(from: Fmt.money(role.salaryFrom, "USD"), to: Fmt.money(role.salaryTo, "USD")));
                         link(Msg.readMore, Role, id: role.id);
                     }
                 }
@@ -72,7 +72,7 @@ app hr.Careers('config/careers-app.ccfg') : version('2.0.0') {
                 card(Msg.applyTitle) { form(Apply); }
             }
             card {
-                text(Msg.salaryLine(from: Fmt.money(role.salaryFrom), to: Fmt.money(role.salaryTo)));
+                text(Msg.salaryLine(from: Fmt.money(role.salaryFrom, "USD"), to: Fmt.money(role.salaryTo, "USD")));
                 markdown(role.description);
             }
         }

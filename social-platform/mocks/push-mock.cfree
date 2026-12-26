@@ -56,7 +56,7 @@ service social.PushMock('config/mocks/push-mock.ccfg')
                 return PushReceipt { id: existing.receiptId, status: existing.status };
             }
             let SentPush created = SentPush.create({
-                receiptId: #"psh_{Random.string(24, '0123456789abcdef')}",
+                receiptId: $"psh_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 title: request.title,
                 body: request.body,

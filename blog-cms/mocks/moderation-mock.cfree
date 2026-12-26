@@ -76,15 +76,15 @@ service blog.ModerationMock('config/mocks/moderation-mock.ccfg')
                 verdict = Verdict.Review;
                 reason = "Contains a link";
             }
-            foreach blocked in BlockedTerm.all() {
+            for blocked in BlockedTerm.all() {
                 if (text.contains(blocked.term)) {
                     verdict = Verdict.Block;
-                    reason = #"Contains the blocked term '{blocked.term}'";
+                    reason = $"Contains the blocked term '{blocked.term}'";
                 }
             }
 
             let ModerationCheck created = ModerationCheck.create({
-                checkId: #"chk_{Random.string(24, '0123456789abcdef')}",
+                checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
                 reference: request.reference,
                 content: request.content,
                 verdict: verdict,

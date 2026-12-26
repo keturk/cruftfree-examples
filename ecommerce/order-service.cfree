@@ -133,20 +133,20 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
                     if (status == OrderStatus.Confirmed) {
                         let Array<JSON> orderItems = items.map(i => { productId: i.productId.toString(), quantity: i.quantity });
-                        let Float estimatedWeight = items.length() * 1.5;
-                        dispatch OrderConfirmed(id, customerId, customerName, paymentId, inventoryReservationId, shippingAddress, orderItems, estimatedWeight);
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"Your order {orderNumber} is paid", "We have your payment and are packing your parcel.");
+                        let Float estimatedWeight = (items.length() * 1.5).toFloat();
+                        dispatch OrderConfirmed(id, customerId, customerName, paymentId, inventoryReservationId, shippingAddress, orderItems, estimatedWeight.toDecimal());
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"Your order {orderNumber} is paid", "We have your payment and are packing your parcel.");
                     } else if (status == OrderStatus.Shipped) {
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"Your order {orderNumber} is on its way", "Your parcel has left us. The order page shows where it has got to.");
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"Your order {orderNumber} is on its way", "Your parcel has left us. The order page shows where it has got to.");
                     } else if (status == OrderStatus.Delivered) {
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"Your order {orderNumber} has arrived", "We hope you like it. You can leave a review on the product's page.");
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"Your order {orderNumber} has arrived", "We hope you like it. You can leave a review on the product's page.");
                     } else if (status == OrderStatus.DeliveryProblem) {
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"A problem with your order {orderNumber}", "The carrier has lost track of your parcel. We are looking into it and will write again.");
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"A problem with your order {orderNumber}", "The carrier has lost track of your parcel. We are looking into it and will write again.");
                     } else if (status == OrderStatus.Cancelled) {
                         dispatch OrderCancelled(id, cancellationReason ?? "Cancelled", inventoryReservationId);
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"Your order {orderNumber} is cancelled", cancellationReason ?? "Your order has been cancelled.");
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"Your order {orderNumber} is cancelled", cancellationReason ?? "Your order has been cancelled.");
                     } else if (status == OrderStatus.Refunded) {
-                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, #"Your refund for {orderNumber}", "Your money is on its way back to your card.");
+                        dispatch SendOrderUpdate(id, customerEmail, orderNumber, $"Your refund for {orderNumber}", "Your money is on its way back to your card.");
                     }
                 }
             }
@@ -246,7 +246,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             if (order.status == OrderStatus.PaymentPending) {
                 transaction(orderDb) {
                     order.status = OrderStatus.Cancelled;
-                    order.cancellationReason = #"The payment did not go through: {reason}";
+                    order.cancellationReason = $"The payment did not go through: {reason}";
                     order.save();
                 }
             }
@@ -326,7 +326,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
     fn viewOf(orderDb.Order order) -> OrderView {
         let Array<OrderLineView> lines = [];
-        foreach item in orderDb.OrderItem.where(orderId: order.id).orderBy(productName: asc).all() {
+        for item in orderDb.OrderItem.where(orderId: order.id).orderBy(productName: asc).all() {
             lines.push(OrderLineView {
                 productName: item.productName,
                 quantity: item.quantity,
@@ -436,7 +436,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
             // The server prices the order; a client only ever says what and how many.
             let Money itemsTotal = Money.of(0);
-            foreach line in request.items {
+            for line in request.items {
                 let ProductFacts product = ProductService.ProductInternalAPI.get.productFacts(id: line.productId);
                 orderDb.OrderItem.create({
                     order: order,
@@ -483,7 +483,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
         @path('/summary')
         get summary() : auth(required, providers: [identity], roles: [admin]) -> OrderSummary {
             let Array<StatusCount> byStatus = [];
-            foreach status in [OrderStatus.PaymentPending, OrderStatus.Confirmed, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Refunded, OrderStatus.DeliveryProblem] {
+            for status in [OrderStatus.PaymentPending, OrderStatus.Confirmed, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Refunded, OrderStatus.DeliveryProblem] {
                 byStatus.push(StatusCount { status: status, orders: orderDb.Order.where(status: status).count() });
             }
             return OrderSummary {
@@ -511,7 +511,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
     jobs {
         job CleanupExpiredIdempotencyKeys {
-            foreach key in orderDb.IdempotencyKey.where(expiresAt: lt(DateTime.now().addDays(-1))).all() {
+            for key in orderDb.IdempotencyKey.where(expiresAt: lt(DateTime.now().addDays(-1))).all() {
                 key.delete();
             }
         }

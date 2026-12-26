@@ -57,7 +57,7 @@ service cityservices.SmsMock('config/mocks/sms-mock.ccfg')
                 return TextMessage { id: existing.messageId, status: existing.status };
             }
             let SentSms created = SentSms.create({
-                messageId: #"sms_{Random.string(24, '0123456789abcdef')}",
+                messageId: $"sms_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 recipient: request.to,
                 body: request.body,

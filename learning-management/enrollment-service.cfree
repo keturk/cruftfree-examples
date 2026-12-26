@@ -160,7 +160,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
                 amount: course.price,
                 currency: "USD",
                 reference: course.title,
-                idempotencyKey: #"enroll-{email}-{request.courseId}"
+                idempotencyKey: $"enroll-{email}-{request.courseId}"
             });
             if (charge.status == ChargeStatus.Declined) {
                 throw CardDeclinedError();
@@ -175,7 +175,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
                 chargeId: charge.id,
                 lastActiveAt: DateTime.now()
             });
-            sendMail(email, #"Welcome to {course.title}", "Your place is confirmed and your first lesson is ready.", #"welcome-{created.id}");
+            sendMail(email, $"Welcome to {course.title}", "Your place is confirmed and your first lesson is ready.", $"welcome-{created.id}");
             return created;
         }
 
@@ -207,8 +207,8 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
                 if (enrollment.lessonsPassed >= enrollment.lessonsTotal && enrollment.status == EnrollmentStatus.Active) {
                     enrollment.status = EnrollmentStatus.Completed;
                     enrollment.completedAt = DateTime.now();
-                    enrollment.certificateCode = #"LH-{Random.string(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789')}";
-                    sendMail(enrollment.studentEmail, #"You finished {enrollment.courseTitle}", #"Your certificate code is {enrollment.certificateCode}.", #"finished-{enrollment.id}");
+                    enrollment.certificateCode = $"LH-{Random.string(10, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789')}";
+                    sendMail(enrollment.studentEmail, $"You finished {enrollment.courseTitle}", $"Your certificate code is {enrollment.certificateCode}.", $"finished-{enrollment.id}");
                 }
             }
             enrollment.save();
@@ -262,18 +262,18 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
             if (enrollment.chargeId == null) {
                 throw NotRefundableError();
             }
-            PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest { chargeId: enrollment.chargeId, idempotencyKey: #"refund-{enrollment.id}" });
+            PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest { chargeId: enrollment.chargeId, idempotencyKey: $"refund-{enrollment.id}" });
             enrollment.status = EnrollmentStatus.Refunded;
             enrollment.refundReason = request.reason;
             enrollment.save();
-            sendMail(enrollment.studentEmail, #"Your refund for {enrollment.courseTitle}", "Your refund is on its way to your card.", #"refunded-{enrollment.id}");
+            sendMail(enrollment.studentEmail, $"Your refund for {enrollment.courseTitle}", "Your refund is on its way to your card.", $"refunded-{enrollment.id}");
             return RefundDone { status: enrollment.status };
         }
 
         @path('/refunds/declined')
         post tellRefundDeclined(DeclinedRefund request) : auth(service, providers: [machine]) -> RefundDone {
             let Enrollment enrollment = Enrollment.findOrFail(request.enrollmentId);
-            sendMail(enrollment.studentEmail, #"About your refund for {enrollment.courseTitle}", "Your instructor did not approve this refund. Reply to this email to talk it through.", #"refund-declined-{enrollment.id}-{uuid()}");
+            sendMail(enrollment.studentEmail, $"About your refund for {enrollment.courseTitle}", "Your instructor did not approve this refund. Reply to this email to talk it through.", $"refund-declined-{enrollment.id}-{uuid()}");
             return RefundDone { status: enrollment.status };
         }
     }
@@ -286,8 +286,8 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
                 .where(lastActiveAt: lt(DateTime.now().addDays(-REMINDER_AFTER_DAYS)))
                 .limit(200)
                 .all();
-            foreach enrollment in quiet {
-                sendMail(enrollment.studentEmail, #"{enrollment.courseTitle} is waiting for you", "You are part of the way through. Your next lesson is ready.", #"nudge-{enrollment.id}-{DateTime.now().format('YYYY-MM-DD')}");
+            for enrollment in quiet {
+                sendMail(enrollment.studentEmail, $"{enrollment.courseTitle} is waiting for you", "You are part of the way through. Your next lesson is ready.", $"nudge-{enrollment.id}-{DateTime.now().format('YYYY-MM-DD')}");
             }
         }
     }

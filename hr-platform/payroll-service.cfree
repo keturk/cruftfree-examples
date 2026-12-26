@@ -130,7 +130,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
             totalGross: 0.00,
             totalNet: 0.00
         });
-        foreach profile in profiles {
+        for profile in profiles {
             let Money gross = Math.round(profile.annualSalary / 12, 2);
             let Money tax = Math.round(gross * TAX_RATE, 2);
             let Money net = gross - tax;
@@ -203,14 +203,14 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
             }
             let Boolean anyFailed = false;
             let Array<Payslip> payslips = Payslip.where(payRunId: id, status: PayslipStatus.Pending).limit(5000).all();
-            foreach payslip in payslips {
+            for payslip in payslips {
                 let PayProfile profile = PayProfile.where(employeeId: payslip.employeeId).firstOrFail();
                 try {
                     let Payout payout = BankProvider.BankAPI.post.createPayout(CreatePayoutRequest {
                         accountNumber: profile.accountNumber,
                         amount: payslip.net,
-                        reference: #"Salary {payslip.period}",
-                        idempotencyKey: #"pay-{run.id}-{payslip.employeeId}"
+                        reference: $"Salary {payslip.period}",
+                        idempotencyKey: $"pay-{run.id}-{payslip.employeeId}"
                     });
                     payslip.payoutId = payout.id;
                     if (payout.status == PayoutStatus.Settled) {

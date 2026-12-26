@@ -40,7 +40,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
     }
 
     fn addToCart(UUID productId, String name, Money unitPrice, Int quantity) {
-        foreach line in cart {
+        for line in cart {
             if (line.productId == productId) {
                 line.quantity = line.quantity + quantity;
                 Ui.toast(Msg.quantityUpdated, tone: success);
@@ -53,7 +53,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
 
     fn cartCount() -> Int {
         let Int total = 0;
-        foreach line in cart { total = total + line.quantity; }
+        for line in cart { total = total + line.quantity; }
         return total;
     }
 
@@ -113,7 +113,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                         Art(art: product.art);
                         text(product.categoryName);
                         row {
-                            heading(Fmt.money(product.price));
+                            heading(Fmt.money(product.price, "USD"));
                             when (product.discountPercent > 0) {
                                 badge(Msg.percentOff(percent: Fmt.number(product.discountPercent))) : tone(success);
                             }
@@ -236,9 +236,9 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
             grid : style(twoColumns) {
                 Art(art: product.art);
                 card {
-                    heading(Fmt.money(product.price));
+                    heading(Fmt.money(product.price, "USD"));
                     when (product.compareAtPrice != null) {
-                        text(Msg.wasPrice(price: Fmt.money(product.compareAtPrice)));
+                        text(Msg.wasPrice(price: Fmt.money(product.compareAtPrice, "USD")));
                     }
                     markdown(product.description);
                     when (product.inStock) {
@@ -314,7 +314,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
 
         fn subtotal() -> Money {
             let Money sum = 0;
-            foreach line in cart {
+            for line in cart {
                 sum = sum + line.unitPrice * line.quantity;
             }
             return sum;
@@ -343,16 +343,16 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                 foreach (line in cart) {
                     card(line.name) {
                         row {
-                            text(Msg.cartLine(quantity: Fmt.number(line.quantity), price: Fmt.money(line.unitPrice)));
+                            text(Msg.cartLine(quantity: Fmt.number(line.quantity), price: Fmt.money(line.unitPrice, "USD")));
                             spacer;
-                            heading(Fmt.money(line.unitPrice * line.quantity));
+                            heading(Fmt.money(line.unitPrice * line.quantity, "USD"));
                             button(Msg.remove) : onClick(removeLine(line.productId)), kind(link), icon(delete);
                         }
                     }
                 }
                 card {
                     row {
-                        heading(Msg.subtotalLine(amount: Fmt.money(subtotal())));
+                        heading(Msg.subtotalLine(amount: Fmt.money(subtotal(), "USD")));
                         spacer;
                         button(Msg.checkPrices) : onClick(checkPrices()), kind(link), busy(checking), icon(refresh);
                         link(Msg.checkout, Checkout) : kind(primary), icon(lock);
@@ -443,14 +443,14 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                 section(Msg.itemsTitle) {
                     list(data: order.lines) {
                         heading(item.productName);
-                        text(Msg.cartLine(quantity: Fmt.number(item.quantity), price: Fmt.money(item.unitPrice)));
-                        text(Fmt.money(item.total));
+                        text(Msg.cartLine(quantity: Fmt.number(item.quantity), price: Fmt.money(item.unitPrice, "USD")));
+                        text(Fmt.money(item.total, "USD"));
                     }
                     card {
-                        text(Msg.subtotalLine(amount: Fmt.money(order.subtotal)));
-                        text(Msg.taxLine(amount: Fmt.money(order.tax)));
-                        text(Msg.shippingLine(amount: Fmt.money(order.shippingCost)));
-                        heading(Msg.totalLine(amount: Fmt.money(order.total)));
+                        text(Msg.subtotalLine(amount: Fmt.money(order.subtotal, "USD")));
+                        text(Msg.taxLine(amount: Fmt.money(order.tax, "USD")));
+                        text(Msg.shippingLine(amount: Fmt.money(order.shippingCost, "USD")));
+                        heading(Msg.totalLine(amount: Fmt.money(order.total, "USD")));
                     }
                 }
                 section(Msg.deliveryTitle) {
@@ -474,7 +474,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                     foreach (payment in payments) {
                         card(Msg.paymentTitle) {
                             badge(payment.status);
-                            text(Fmt.money(payment.amount));
+                            text(Fmt.money(payment.amount, "USD"));
                             when (payment.errorMessage != null) {
                                 callout(payment.errorMessage) : tone(danger);
                             }

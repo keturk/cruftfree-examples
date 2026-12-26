@@ -162,7 +162,7 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
                 fullName: request.fullName,
                 email: Auth.identity.email,
                 dateOfBirth: request.dateOfBirth,
-                documentLast4: request.documentNumber.substring(request.documentNumber.length - 4),
+                documentLast4: request.documentNumber[request.documentNumber.length - 4..],
                 kycStatus: outcomeOf(check),
                 kycCheckId: check.id,
                 kycReason: check.reason

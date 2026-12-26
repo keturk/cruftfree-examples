@@ -88,7 +88,7 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
                 devices: fleet.length,
                 startedByName: (Auth.identity.fullName ?? Auth.identity.email).toString()
             });
-            foreach device in fleet {
+            for device in fleet {
                 RolloutStep.create({
                     rolloutId: rollout.id,
                     serialNumber: device.serialNumber,
@@ -124,10 +124,10 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
     jobs {
         job AdvanceRollouts {
             let Array<firmwareDb.Rollout> running = firmwareDb.Rollout.where(status: RolloutStatus.Running).limit(5).all();
-            foreach rollout in running {
+            for rollout in running {
                 // How the last batch went.
                 let Array<firmwareDb.RolloutStep> sent = firmwareDb.RolloutStep.where(rolloutId: rollout.id, status: StepStatus.Sent).limit(200).all();
-                foreach step in sent {
+                for step in sent {
                     if (step.commandId != null) {
                         try {
                             let DeviceCommand command = FleetProvider.FleetAPI.get.commandById(id: step.commandId);
@@ -152,13 +152,13 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
                     rollout.status = RolloutStatus.Paused;
                 } else {
                     let Array<firmwareDb.RolloutStep> waiting = firmwareDb.RolloutStep.where(rolloutId: rollout.id, status: StepStatus.Waiting).limit(BATCH_SIZE).all();
-                    foreach step in waiting {
+                    for step in waiting {
                         try {
                             let DeviceCommand command = FleetProvider.FleetAPI.post.sendCommand(SendCommandRequest {
                                 serialNumber: step.serialNumber,
                                 kind: CommandKind.UpdateFirmware,
                                 firmwareVersion: rollout.version,
-                                idempotencyKey: #"rollout-{rollout.id}-{step.serialNumber}"
+                                idempotencyKey: $"rollout-{rollout.id}-{step.serialNumber}"
                             });
                             step.commandId = command.id;
                             step.status = StepStatus.Sent;

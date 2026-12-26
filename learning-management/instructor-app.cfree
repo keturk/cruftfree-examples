@@ -67,7 +67,7 @@ app lms.Instructor('config/instructor-app.ccfg') : version('2.0.0') {
                 stat(Msg.statActive, Fmt.number(summary.activeStudents)) : icon(groups);
                 stat(Msg.statCompleted, Fmt.number(summary.completed)) : icon(workspace_premium), tone(success);
                 stat(Msg.statRefunds, Fmt.number(proposals.length)) : icon(currency_exchange), tone(warning);
-                stat(Msg.statRevenue, Fmt.money(summary.revenue)) : icon(payments);
+                stat(Msg.statRevenue, Fmt.money(summary.revenue, "USD")) : icon(payments);
             }
             when (proposals.length > 0) {
                 callout(Msg.refundsWaitingNotice) : tone(warning) { link(Msg.openRefunds, Refunds) : kind(primary); }
@@ -236,7 +236,7 @@ app lms.Instructor('config/instructor-app.ccfg') : version('2.0.0') {
             }
             foreach (proposal in proposals) {
                 card(proposal.studentName) {
-                    text(Msg.refundLine(course: proposal.courseTitle, amount: Fmt.money(proposal.paid), asked: Fmt.relative(proposal.requestedAt)));
+                    text(Msg.refundLine(course: proposal.courseTitle, amount: Fmt.money(proposal.paid, "USD"), asked: Fmt.relative(proposal.requestedAt)));
                     callout(proposal.question) : tone(info);
                     text(Msg.tutorReason(reason: proposal.reason));
                     row {

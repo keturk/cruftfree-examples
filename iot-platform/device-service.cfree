@@ -232,7 +232,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
                 .where(lastSeenAt: lt(DateTime.now().addMinutes(-SILENT_MINUTES)))
                 .limit(1000)
                 .all();
-            foreach device in silent {
+            for device in silent {
                 device.status = DeviceStatus.Offline;
                 device.save();
             }

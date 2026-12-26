@@ -187,7 +187,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
 
     fn cardsOf(Array<ticketDb.Ticket> tickets) -> Array<TicketCard> {
         let Array<TicketCard> cards = [];
-        foreach ticket in tickets {
+        for ticket in tickets {
             cards.push(cardOf(ticket));
         }
         return cards;
@@ -235,7 +235,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
                 .orderBy(createdAt: asc)
                 .all();
             let Array<CustomerMessage> messages = [];
-            foreach message in said {
+            for message in said {
                 messages.push(CustomerMessage {
                     authorName: message.authorName,
                     fromCustomer: message.fromCustomer,
@@ -251,7 +251,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let ticketDb.ResponsePolicy policy = ticketDb.ResponsePolicy.where(priority: Priority.Normal).firstOrFail();
             let String customerName = Auth.identity.fullName ?? Auth.identity.email.toString();
             let ticketDb.Ticket ticket = ticketDb.Ticket.create({
-                number: #"LP-{Random.string(6, '0123456789')}",
+                number: $"LP-{Random.string(6, '0123456789')}",
                 subject: request.subject,
                 topic: request.topic,
                 customerId: Auth.userId(),
@@ -341,7 +341,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let ticketDb.Ticket ticket = ticketDb.Ticket.findOrFail(id);
             let Array<ticketDb.TicketMessage> said = ticketDb.TicketMessage.where(ticketId: id).orderBy(createdAt: asc).all();
             let Array<AgentMessage> messages = [];
-            foreach message in said {
+            for message in said {
                 messages.push(AgentMessage {
                     authorName: message.authorName,
                     fromCustomer: message.fromCustomer,
@@ -432,7 +432,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let Array<ticketDb.Ticket> scored = ticketDb.Ticket.where(satisfaction: gte(1)).limit(500).all();
             let Int total = 0;
             let Int count = 0;
-            foreach ticket in scored {
+            for ticket in scored {
                 total = total + (ticket.satisfaction ?? 0);
                 count = count + 1;
             }
@@ -448,7 +448,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
         @path('/volume')
         get volume() : auth(required, providers: [identity], roles: [agent]) -> Array<VolumePoint> {
             let Array<VolumePoint> points = [];
-            foreach back in [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] {
+            for back in [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] {
                 let DateTime start = DateTime.now().startOfDay().addDays(0 - back);
                 points.push(VolumePoint {
                     day: start.format('MMM dd'),
@@ -469,7 +469,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
                 .where(respondBy: lt(DateTime.now()))
                 .limit(100)
                 .all();
-            foreach ticket in overdue {
+            for ticket in overdue {
                 ticket.breached = true;
                 ticket.priority = raised(ticket.priority);
                 ticket.save();
@@ -484,7 +484,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
                 .where(resolvedAt: lt(DateTime.now().addDays(-3)))
                 .limit(200)
                 .all();
-            foreach ticket in quiet {
+            for ticket in quiet {
                 ticket.status = TicketStatus.Closed;
                 ticket.save();
             }

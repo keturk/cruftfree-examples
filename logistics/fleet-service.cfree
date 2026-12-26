@@ -166,7 +166,7 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
         // Finds every van past its service distance, once a day, before the morning's planning.
         job FlagVehiclesDue {
             let Array<fleetDb.Vehicle> vans = fleetDb.Vehicle.where(status: VehicleStatus.InService).limit(500).all();
-            foreach vehicle in vans {
+            for vehicle in vans {
                 if (vehicle.odometerKm >= vehicle.nextServiceKm) {
                     vehicle.status = VehicleStatus.ServiceDue;
                     vehicle.save();

@@ -105,7 +105,7 @@ app realestate.Console('config/console-app.ccfg') : version('2.0.0') {
                 stat(Msg.statMarket, Fmt.number(homes.onTheMarket)) : icon(home_work);
                 stat(Msg.statViewings, Fmt.number(viewings.nextSevenDays)) : icon(event), tone(info);
                 stat(Msg.statOffers, Fmt.number(deals.offersWaiting)) : icon(request_quote), tone(warning);
-                stat(Msg.statSold, Fmt.money(deals.signedValue)) : icon(sell), tone(success);
+                stat(Msg.statSold, Fmt.money(deals.signedValue, "USD")) : icon(sell), tone(success);
             }
             when (deals.offersWaiting > 0) {
                 callout(Msg.offersNotice) : tone(warning) { link(Msg.seeOffers, Offers) : kind(primary); }
@@ -214,7 +214,7 @@ app realestate.Console('config/console-app.ccfg') : version('2.0.0') {
                 }
             }
             grid : style(statRow) {
-                stat(Msg.statPrice, Fmt.money(page.home.price)) : icon(sell);
+                stat(Msg.statPrice, Fmt.money(page.home.price, "USD")) : icon(sell);
                 stat(Msg.statBeds, Fmt.number(page.home.bedrooms)) : icon(bed);
                 stat(Msg.statBaths, Fmt.number(page.home.bathrooms)) : icon(bathtub);
                 stat(Msg.statArea, Msg.areaLine(area: Fmt.number(page.home.areaSqm))) : icon(square_foot);
@@ -226,7 +226,7 @@ app realestate.Console('config/console-app.ccfg') : version('2.0.0') {
             when (page.priceHistory.length > 0) {
                 section(Msg.priceHistory) {
                     timeline(data: page.priceHistory, at: p => p.at) {
-                        text(Msg.priceStep(from: Fmt.money(item.oldPrice), to: Fmt.money(item.newPrice)));
+                        text(Msg.priceStep(from: Fmt.money(item.oldPrice, "USD"), to: Fmt.money(item.newPrice, "USD")));
                     }
                 }
             }

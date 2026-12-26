@@ -220,7 +220,7 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
         @path('/open-slots')
         get openSlots() : auth(required, providers: [identity], roles: [frontDesk]) -> Array<SlotChoice> {
             let Array<OpenSlot> slots = OpenSlot.where(isTaken: false).where(startsAt: gte(DateTime.now())).orderBy(startsAt: asc).limit(100).all();
-            return slots.map(s => SlotChoice { id: s.id, label: #"{s.clinicianName}, {s.startsAt.format('yyyy-MM-dd HH:mm')}" });
+            return slots.map(s => SlotChoice { id: s.id, label: $"{s.clinicianName}, {s.startsAt.format('yyyy-MM-dd HH:mm')}" });
         }
 
         @path('/walk-in')
@@ -255,14 +255,14 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
                 .where(startsAt: lt(now.addDays(1)))
                 .limit(200)
                 .all();
-            foreach visit in due {
+            for visit in due {
                 try {
                     let PatientCard card = PatientService.PatientCardAPI.get.cardById(id: visit.patientId);
                     if (card.phone != null) {
                         SmsProvider.SmsAPI.post.sendSms(SendSmsRequest {
                             to: card.phone,
-                            body: #"Ferncrest Clinic: your visit with {visit.clinicianName} is at {visit.startsAt.format('MMM dd, HH:mm')}.",
-                            idempotencyKey: #"reminder-{visit.id}"
+                            body: $"Ferncrest Clinic: your visit with {visit.clinicianName} is at {visit.startsAt.format('MMM dd, HH:mm')}.",
+                            idempotencyKey: $"reminder-{visit.id}"
                         });
                     }
                     visit.reminderSentAt = DateTime.now();
@@ -280,7 +280,7 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
                 .where(startsAt: lt(DateTime.now().addHours(-1)))
                 .limit(200)
                 .all();
-            foreach visit in missed {
+            for visit in missed {
                 visit.status = AppointmentStatus.NoShow;
                 visit.save();
             }
@@ -290,9 +290,9 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
         job OpenSlots {
             let Array<appointmentDb.Clinician> clinicians = appointmentDb.Clinician.where(acceptingPatients: true).all();
             let DateTime today = DateTime.now().startOfDay();
-            foreach clinician in clinicians {
-                foreach day in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
-                    foreach minutes in [540, 570, 600, 630, 660, 690] {
+            for clinician in clinicians {
+                for day in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] {
+                    for minutes in [540, 570, 600, 630, 660, 690] {
                         let DateTime startsAt = today.addDays(day).addMinutes(minutes);
                         if (appointmentDb.OpenSlot.where(clinicianId: clinician.id, startsAt: startsAt).first() == null) {
                             appointmentDb.OpenSlot.create({

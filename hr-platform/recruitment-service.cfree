@@ -239,7 +239,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
             let BackgroundCheck check = CheckProvider.CheckAPI.post.startCheck(StartCheckRequest {
                 candidateName: application.candidateName,
                 candidateEmail: application.candidateEmail,
-                idempotencyKey: #"check-{application.id}"
+                idempotencyKey: $"check-{application.id}"
             });
             application.checkId = check.id;
             application.checkState = CheckState.InProgress;
@@ -256,9 +256,9 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
             let Envelope envelope = SignatureProvider.SignatureAPI.post.sendEnvelope(SendEnvelopeRequest {
                 signerName: application.candidateName,
                 signerEmail: application.candidateEmail,
-                documentTitle: #"Offer: {application.postingTitle}",
-                documentBody: #"We offer you the role of {application.postingTitle} at a salary of {request.salary} a year.",
-                idempotencyKey: #"offer-{application.id}"
+                documentTitle: $"Offer: {application.postingTitle}",
+                documentBody: $"We offer you the role of {application.postingTitle} at a salary of {request.salary} a year.",
+                idempotencyKey: $"offer-{application.id}"
             });
             application.envelopeId = envelope.id;
             application.offeredSalary = request.salary;
@@ -274,7 +274,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
         // Vendors do not call back, so this asks about every check and offer still out.
         job SyncVendors {
             let Array<recruitDb.JobApplication> checking = recruitDb.JobApplication.where(checkState: CheckState.InProgress).limit(200).all();
-            foreach application in checking {
+            for application in checking {
                 if (application.checkId != null) {
                     try {
                         let BackgroundCheck check = CheckProvider.CheckAPI.get.checkById(id: application.checkId);
@@ -291,7 +291,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
                 }
             }
             let Array<recruitDb.JobApplication> offered = recruitDb.JobApplication.where(offerState: OfferState.Sent).limit(200).all();
-            foreach application in offered {
+            for application in offered {
                 if (application.envelopeId != null) {
                     try {
                         let Envelope envelope = SignatureProvider.SignatureAPI.get.envelopeById(id: application.envelopeId);

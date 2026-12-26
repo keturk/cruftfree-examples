@@ -81,9 +81,9 @@ service social.ModerationMock('config/mocks/moderation-mock.ccfg')
             }
             let Verdict verdict = verdictFor(request.text);
             let VendorReview created = VendorReview.create({
-                reviewId: #"rev_{Random.string(24, '0123456789abcdef')}",
+                reviewId: $"rev_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
-                excerpt: request.text.length > 200 ? request.text.substring(0, 200) : request.text,
+                excerpt: request.text.length > 200 ? request.text[0..200] : request.text,
                 verdict: verdict,
                 reason: reasonFor(verdict, request.text)
             });

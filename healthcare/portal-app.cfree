@@ -92,7 +92,7 @@ app healthcare.Portal('config/portal-app.ccfg') : version('2.0.0') {
                         text(Msg.planLine(plan: me.planName));
                     }
                     when (me.copay != null) {
-                        text(Msg.copayLine(amount: Fmt.money(me.copay)));
+                        text(Msg.copayLine(amount: Fmt.money(me.copay, "USD")));
                     }
                 }
             }
@@ -126,7 +126,7 @@ app healthcare.Portal('config/portal-app.ccfg') : version('2.0.0') {
                         heading(clinician.name);
                         badge(clinician.specialty);
                         text(clinician.bio);
-                        text(Msg.chargeLine(amount: Fmt.money(clinician.visitCharge)));
+                        text(Msg.chargeLine(amount: Fmt.money(clinician.visitCharge, "USD")));
                         link(Msg.seeTimes, ClinicianTimes, id: clinician.id);
                     }
                 }
@@ -257,9 +257,9 @@ app healthcare.Portal('config/portal-app.ccfg') : version('2.0.0') {
                 heading(item.clinicianName);
                 badge(item.state);
                 text(Fmt.date(item.visitedAt));
-                text(Msg.billedLine(amount: Fmt.money(item.billedAmount)));
-                text(Msg.insurerLine(amount: Fmt.money(item.insurerPays)));
-                text(Msg.oweLine(amount: Fmt.money(item.patientOwes)));
+                text(Msg.billedLine(amount: Fmt.money(item.billedAmount, "USD")));
+                text(Msg.insurerLine(amount: Fmt.money(item.insurerPays, "USD")));
+                text(Msg.oweLine(amount: Fmt.money(item.patientOwes, "USD")));
             }
         }
     }

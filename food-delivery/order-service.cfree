@@ -93,7 +93,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                     refund(order);
                 }
                 if (order.phone != null) {
-                    textCustomer(order.phone, #"status-{orderId}-{newStatus}", #"Saltbox: order {orderNumber} is now {newStatus}.");
+                    textCustomer(order.phone, $"status-{orderId}-{newStatus}", $"Saltbox: order {orderNumber} is now {newStatus}.");
                 }
             }
         }
@@ -138,7 +138,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
 
     fn refund(orderDb.Order order) {
         try {
-            PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest { chargeId: order.chargeId, idempotencyKey: #"refund-{order.id}" });
+            PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest { chargeId: order.chargeId, idempotencyKey: $"refund-{order.id}" });
         } catch (Exception e) {
             Log.error("Refund not issued", { orderNumber: order.orderNumber });
         }
@@ -146,7 +146,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
 
     fn subtotalOf(Array<orderDb.CartLine> lines) -> Money {
         let Money total = 0.00;
-        foreach line in lines {
+        for line in lines {
             total = total + line.unitPrice * line.quantity;
         }
         return total;
@@ -216,7 +216,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                 currency: "USD",
                 reference: orderNumber,
                 // Per cart and per card: a retry cannot charge twice, and a declined card can be swapped for another.
-                idempotencyKey: #"cart-{lines[0].id}-{request.cardToken}"
+                idempotencyKey: $"cart-{lines[0].id}-{request.cardToken}"
             });
             if (charge.status == ChargeStatus.Declined) {
                 throw CardDeclinedError();
@@ -229,7 +229,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                 pickupAddress: delivery.pickupAddress,
                 pickupLatitude: delivery.pickupLatitude,
                 pickupLongitude: delivery.pickupLongitude,
-                dropoffAddress: #"{request.street}, {delivery.zoneName}",
+                dropoffAddress: $"{request.street}, {delivery.zoneName}",
                 dropoffLatitude: delivery.dropoffLatitude,
                 dropoffLongitude: delivery.dropoffLongitude,
                 phone: request.phone,
@@ -238,7 +238,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                 total: total,
                 chargeId: charge.id
             });
-            foreach line in lines {
+            for line in lines {
                 OrderItem.create({ orderId: created.id, menuItemId: line.menuItemId, name: line.name, unitPrice: line.unitPrice, quantity: line.quantity });
                 line.delete();
             }

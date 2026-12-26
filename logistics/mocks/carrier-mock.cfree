@@ -79,7 +79,7 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
                 recipientName: request.recipientName,
                 city: request.city,
                 weightKg: request.weightKg,
-                reference: #"cons_{Random.string(24, '0123456789abcdef')}",
+                reference: $"cons_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey
             });
             return answerOf(created);
@@ -109,7 +109,7 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
                 .where(createdAt: lt(transitBefore))
                 .limit(200)
                 .all();
-            foreach row in open {
+            for row in open {
                 row.status = row.createdAt < deliveredBefore ? ConsignmentStatus.Delivered : ConsignmentStatus.InTransit;
                 row.save();
             }

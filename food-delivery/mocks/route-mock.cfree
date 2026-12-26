@@ -60,7 +60,7 @@ service fooddelivery.RouteMock('config/mocks/route-mock.ccfg')
         post planRoute(PlanRouteRequest request) : auth(required, providers: [routeKeys]) -> RoutePlan {
             let Float distance = roadKm(request);
             let PlannedRoute created = PlannedRoute.create({
-                planId: #"route_{Random.string(24, '0123456789abcdef')}",
+                planId: $"route_{Random.string(24, '0123456789abcdef')}",
                 fromLatitude: request.fromLatitude,
                 fromLongitude: request.fromLongitude,
                 toLatitude: request.toLatitude,

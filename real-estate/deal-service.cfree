@@ -102,7 +102,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             applicantName: buyerName,
             applicantEmail: buyerEmail,
             amount: request.amount,
-            idempotencyKey: #"offer-{request.listingId}-{buyerEmail}-{request.amount.toString()}"
+            idempotencyKey: $"offer-{request.listingId}-{buyerEmail}-{request.amount.toString()}"
         });
         if (answer.decision == PreapprovalDecision.Declined) {
             throw LenderDeclinedError();
@@ -117,9 +117,9 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             let Envelope envelope = SignatureProvider.SignatureAPI.post.sendEnvelope(SendEnvelopeRequest {
                 signerName: contract.buyerName,
                 signerEmail: contract.buyerEmail,
-                documentTitle: #"Contract of sale: {contract.listingTitle}",
-                documentBody: #"{contract.buyerName} agrees to buy {contract.listingTitle} for ${contract.price.toString()}.",
-                idempotencyKey: #"contract-{contract.id}"
+                documentTitle: $"Contract of sale: {contract.listingTitle}",
+                documentBody: $"{contract.buyerName} agrees to buy {contract.listingTitle} for ${contract.price.toString()}.",
+                idempotencyKey: $"contract-{contract.id}"
             });
             contract.envelopeId = envelope.id;
             contract.save();
@@ -162,7 +162,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
                 financing: request.financing,
                 lenderReference: lenderReference
             });
-            sendMail(listing.agentEmail.toString(), #"New offer on {listing.title}", #"{buyerName} has offered ${request.amount.toString()}.", #"offer-{created.id}");
+            sendMail(listing.agentEmail.toString(), $"New offer on {listing.title}", $"{buyerName} has offered ${request.amount.toString()}.", $"offer-{created.id}");
             return created;
         }
 
@@ -191,7 +191,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             let String me = Auth.identity.email.toString();
             let Array<Contract> signed = Contract.where(agentEmail: me, status: ContractStatus.Signed).limit(500).all();
             let Money signedValue = Money.zero();
-            foreach contract in signed {
+            for contract in signed {
                 signedValue = signedValue.add(contract.price);
             }
             return DealSummary {
@@ -212,7 +212,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
                 if (locked.status != OfferStatus.Submitted) {
                     throw WrongStepError();
                 }
-                foreach other in open {
+                for other in open {
                     other.status = other.id == id ? OfferStatus.Accepted : OfferStatus.Rejected;
                     other.save();
                 }
@@ -229,7 +229,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             ListingService.ListingInternalAPI.post.markUnderOffer({ listingId: chosen.listingId });
             let Contract contract = Contract.where(offerId: id).firstOrFail();
             sendForSignature(contract);
-            sendMail(chosen.buyerEmail.toString(), #"Your offer on {chosen.listingTitle} was accepted", "The contract is on its way for you to sign.", #"accepted-{id}");
+            sendMail(chosen.buyerEmail.toString(), $"Your offer on {chosen.listingTitle} was accepted", "The contract is on its way for you to sign.", $"accepted-{id}");
             return contract;
         }
 
@@ -241,7 +241,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             }
             offer.status = OfferStatus.Rejected;
             offer.save();
-            sendMail(offer.buyerEmail.toString(), #"Your offer on {offer.listingTitle}", "The seller has decided not to accept it.", #"rejected-{id}");
+            sendMail(offer.buyerEmail.toString(), $"Your offer on {offer.listingTitle}", "The seller has decided not to accept it.", $"rejected-{id}");
             return offer;
         }
     }
@@ -250,7 +250,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
         // The vendor has no way to call us, so every open contract is asked about every two minutes.
         job SyncSignatures {
             let Array<dealDb.Contract> open = dealDb.Contract.where(status: ContractStatus.AwaitingSignature).limit(200).all();
-            foreach contract in open {
+            for contract in open {
                 if (contract.envelopeId == null) {
                     sendForSignature(contract);
                 } else {
@@ -261,13 +261,13 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
                             contract.signedAt = DateTime.now();
                             contract.save();
                             ListingService.ListingInternalAPI.post.markSold({ listingId: contract.listingId });
-                            sendMail(contract.buyerEmail.toString(), #"{contract.listingTitle} is yours", "The contract is signed. Congratulations.", #"signed-{contract.id}");
+                            sendMail(contract.buyerEmail.toString(), $"{contract.listingTitle} is yours", "The contract is signed. Congratulations.", $"signed-{contract.id}");
                         }
                         if (envelope.status == EnvelopeStatus.Declined) {
                             contract.status = ContractStatus.Declined;
                             contract.save();
                             ListingService.ListingInternalAPI.post.reopen({ listingId: contract.listingId });
-                            sendMail(contract.agentEmail.toString(), #"{contract.listingTitle} is back on the market", #"{contract.buyerName} declined to sign.", #"declined-{contract.id}");
+                            sendMail(contract.agentEmail.toString(), $"{contract.listingTitle} is back on the market", $"{contract.buyerName} declined to sign.", $"declined-{contract.id}");
                         }
                     } catch (Exception e) {
                         Log.warn("Signature vendor did not answer", { contractId: contract.id });

@@ -69,7 +69,7 @@ service finance.BankMock('config/mocks/bank-mock.ccfg')
             }
             let Boolean refused = request.iban.startsWith(REJECTED_PREFIX);
             let SentPayment created = SentPayment.create({
-                paymentId: #"pay_{Random.string(24, '0123456789abcdef')}",
+                paymentId: $"pay_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 iban: request.iban,
                 beneficiaryName: request.beneficiaryName,

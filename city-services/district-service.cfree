@@ -57,11 +57,11 @@ service cityservices.DistrictService('config/district-service.ccfg') : version('
     jobs {
         // Converts boundaries written as text, such as seed data, into the spatial column.
         job ConvertBoundaries {
-            foreach district in districtDb.District.whereNull(boundary).all() {
+            for district in districtDb.District.whereNull(boundary).all() {
                 district.boundary = GeoShape.fromGeoJson(district.boundaryGeoJson);
                 district.save();
             }
-            foreach area in districtDb.ZoningArea.whereNull(boundary).all() {
+            for area in districtDb.ZoningArea.whereNull(boundary).all() {
                 area.boundary = GeoShape.fromGeoJson(area.boundaryGeoJson);
                 area.save();
             }

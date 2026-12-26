@@ -74,7 +74,7 @@ app fooddelivery.Customer('config/customer-app.ccfg') : version('2.0.0') {
             list(data: menu.items) {
                 heading(item.name);
                 text(item.description);
-                text(Fmt.money(item.price));
+                text(Fmt.money(item.price, "USD"));
                 button(Msg.addToCart) : onClick(addToCart(item.id)), kind(primary);
             }
         }
@@ -88,10 +88,10 @@ app fooddelivery.Customer('config/customer-app.ccfg') : version('2.0.0') {
             list(data: cart.lines) {
                 heading(item.name);
                 text(item.restaurantName);
-                text(Fmt.money(item.unitPrice));
+                text(Fmt.money(item.unitPrice, "USD"));
                 button(Msg.remove) : onClick(removeFromCart(item.id));
             }
-            stat(Msg.subtotal, Fmt.money(cart.subtotal)) : icon(payments);
+            stat(Msg.subtotal, Fmt.money(cart.subtotal, "USD")) : icon(payments);
             card(Msg.checkoutTitle) { form(Checkout); }
         }
     }
@@ -117,7 +117,7 @@ app fooddelivery.Customer('config/customer-app.ccfg') : version('2.0.0') {
                 heading(item.restaurantName);
                 badge(item.status);
                 text(item.orderNumber);
-                text(Fmt.money(item.total));
+                text(Fmt.money(item.total, "USD"));
             }
         }
     }
@@ -131,12 +131,12 @@ app fooddelivery.Customer('config/customer-app.ccfg') : version('2.0.0') {
             }
             card {
                 text(detail.order.dropoffAddress);
-                stat(Msg.total, Fmt.money(detail.order.total)) : icon(payments);
+                stat(Msg.total, Fmt.money(detail.order.total, "USD")) : icon(payments);
             }
             section(Msg.itemsTitle) {
                 list(data: detail.items) {
                     text(item.name);
-                    text(Fmt.money(item.unitPrice));
+                    text(Fmt.money(item.unitPrice, "USD"));
                 }
             }
             section(Msg.progressTitle) {

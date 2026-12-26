@@ -158,9 +158,9 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         try {
             PagerProvider.PagerAPI.post.sendPage(SendPageRequest {
                 severity: kind == AlertKind.DeviceOffline ? "warning" : "critical",
-                title: #"{deviceName} at {siteName}: {describe(kind)}",
-                body: temperature != null ? #"Last reading {Math.round(temperature, 1)} degrees" : "No readings for five minutes",
-                idempotencyKey: #"alert-{created.id}"
+                title: $"{deviceName} at {siteName}: {describe(kind)}",
+                body: temperature != null ? $"Last reading {Math.round(temperature, 1)} degrees" : "No readings for five minutes",
+                idempotencyKey: $"alert-{created.id}"
             });
         } catch (Exception e) {
             Log.warn("Page not sent", { alertId: created.id });
@@ -169,7 +169,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
 
     fn closeUnclaimed(String serialNumber, AlertKind kind) {
         let Array<alertDb.Alert> open = alertDb.Alert.where(serialNumber: serialNumber, kind: kind, status: AlertStatus.Open).limit(10).all();
-        foreach alert in open {
+        for alert in open {
             alert.status = AlertStatus.Resolved;
             alert.resolvedAt = DateTime.now();
             alert.resolution = "Back to normal without anyone stepping in";
@@ -231,7 +231,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         get summary() : auth(required, providers: [identity], roles: [opsLead, technician]) -> AlertSummary {
             let Array<Alert> live = Alert.whereIn(status: [AlertStatus.Open, AlertStatus.Claimed]).limit(1000).all();
             let Array<SiteAlertCount> bySite = [];
-            foreach alert in live {
+            for alert in live {
                 let Int found = bySite.findIndex(c => c.siteName == alert.siteName);
                 if (found < 0) {
                     bySite = bySite.append(SiteAlertCount { siteName: alert.siteName, alerts: live.filter(a => a.siteName == alert.siteName).length });

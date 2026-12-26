@@ -23,11 +23,11 @@ module finance.common {
 
     /// An account number nobody can guess or count through.
     fn generateAccountNumber() -> String {
-        return #"QB{Random.string(10, '0123456789')}";
+        return $"QB{Random.string(10, '0123456789')}";
     }
 
     /// A reference a customer can quote.
     fn generateTransferReference() -> String {
-        return #"TR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
+        return $"TR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
     }
 }

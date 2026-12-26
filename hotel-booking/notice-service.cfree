@@ -51,23 +51,23 @@ service hotel.NoticeService('config/notice-service.ccfg') : version('1.0.0'), de
 
     subscribe StayEvents {
         on StayConfirmed(String code, String guestName, String guestEmail, String roomTypeName, String arrival, String departure, String total) {
-            tell(guestEmail, #"Your stay {code} is booked", #"Hello {guestName}. {roomTypeName}, from {arrival} to {departure}. We have taken {total}. Keep this code for the desk: {code}.", #"booked-{code}");
+            tell(guestEmail, $"Your stay {code} is booked", $"Hello {guestName}. {roomTypeName}, from {arrival} to {departure}. We have taken {total}. Keep this code for the desk: {code}.", $"booked-{code}");
         }
 
         on StayCancelled(String code, String guestEmail, String roomTypeName) {
-            tell(guestEmail, #"Your stay {code} is cancelled", #"Your {roomTypeName} is cancelled. Anything you paid is on its way back.", #"cancelled-{code}");
+            tell(guestEmail, $"Your stay {code} is cancelled", $"Your {roomTypeName} is cancelled. Anything you paid is on its way back.", $"cancelled-{code}");
         }
 
         on HoldLapsed(String code, String guestEmail, String roomTypeName) {
-            tell(guestEmail, #"We let go of your {roomTypeName}", #"Your hold ran out before payment, so the room is back on sale. You have not been charged.", #"lapsed-{code}");
+            tell(guestEmail, $"We let go of your {roomTypeName}", $"Your hold ran out before payment, so the room is back on sale. You have not been charged.", $"lapsed-{code}");
         }
 
         on ArrivingTomorrow(String code, String guestName, String guestEmail, String roomTypeName) {
-            tell(guestEmail, #"See you tomorrow, {guestName}", #"Your {roomTypeName} will be ready from two o'clock. Your code is {code}.", #"tomorrow-{code}");
+            tell(guestEmail, $"See you tomorrow, {guestName}", $"Your {roomTypeName} will be ready from two o'clock. Your code is {code}.", $"tomorrow-{code}");
         }
 
         on GuestLeft(String code, String guestName, String guestEmail) {
-            tell(guestEmail, #"Thank you for staying, {guestName}", #"We hope to see you again. Your stay was {code}.", #"thanks-{code}");
+            tell(guestEmail, $"Thank you for staying, {guestName}", $"We hope to see you again. Your stay was {code}.", $"thanks-{code}");
         }
     }
 
@@ -78,7 +78,7 @@ service hotel.NoticeService('config/notice-service.ccfg') : version('1.0.0'), de
     jobs {
         job RetryNotices {
             let Array<noticeDb.Notice> waiting = noticeDb.Notice.where(delivered: false).where(attempts: lt(10)).limit(100).all();
-            foreach notice in waiting {
+            for notice in waiting {
                 deliver(notice);
             }
         }

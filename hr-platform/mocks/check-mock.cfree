@@ -61,7 +61,7 @@ service hr.CheckMock('config/mocks/check-mock.ccfg')
                 return answerOf(existing);
             }
             return answerOf(VendorCheck.create({
-                checkId: #"chk_{Random.string(24, '0123456789abcdef')}",
+                checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 candidateName: request.candidateName,
                 candidateEmail: request.candidateEmail

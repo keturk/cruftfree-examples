@@ -112,7 +112,7 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
                 return answerOf(existing);
             }
             let Member? member = Member.where(memberId: request.memberId).first();
-            let String number = #"CLM-{Random.string(10, '0123456789')}";
+            let String number = $"CLM-{Random.string(10, '0123456789')}";
             if (member == null || !member.isActive) {
                 return answerOf(ReceivedClaim.create({
                     claimNumber: number,

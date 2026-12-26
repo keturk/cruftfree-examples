@@ -182,7 +182,7 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
         let Boolean first = true;
         let Float lastLatitude = 0.0;
         let Float lastLongitude = 0.0;
-        foreach stop in stops {
+        for stop in stops {
             load = load + stop.weightKg;
             if (!first) {
                 distance = distance + legKm(lastLatitude, lastLongitude, stop.latitude, stop.longitude);
@@ -295,7 +295,7 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
             ShipmentService.ShipmentInternalAPI.post.report({
                 shipmentId: placed.shipmentId,
                 status: ShipmentStatus.Planned,
-                note: #"Planned for delivery on {updated.runsOn.format('MMM dd')}"
+                note: $"Planned for delivery on {updated.runsOn.format('MMM dd')}"
             });
             return updated;
         }
@@ -331,7 +331,7 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
             route.status = RouteStatus.Out;
             route.save();
             let Array<Stop> stops = Stop.where(routeId: id).limit(100).all();
-            foreach stop in stops {
+            for stop in stops {
                 stop.status = StopStatus.OnTheRoad;
                 stop.save();
                 ShipmentService.ShipmentInternalAPI.post.report({

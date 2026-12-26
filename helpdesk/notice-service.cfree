@@ -54,19 +54,19 @@ service helpdesk.NoticeService('config/notice-service.ccfg') : version('1.0.0'),
 
     subscribe TicketEvents {
         on TicketOpened(String number, String subject, String customerName, String customerEmail) {
-            tell(customerEmail, #"We have your ticket {number}", #"Hello {customerName}. We have your question about \"{subject}\" and will answer it soon.", #"opened-{number}");
+            tell(customerEmail, $"We have your ticket {number}", $"Hello {customerName}. We have your question about \"{subject}\" and will answer it soon.", $"opened-{number}");
         }
 
         on AgentReplied(String number, String subject, String agentName, String customerEmail, String body) {
-            tell(customerEmail, #"{agentName} answered {number}", body, #"reply-{number}-{Hash.sha256(body)}");
+            tell(customerEmail, $"{agentName} answered {number}", body, $"reply-{number}-{Hash.sha256(body)}");
         }
 
         on TicketResolved(String number, String subject, String customerEmail) {
-            tell(customerEmail, #"{number} is resolved", #"We think \"{subject}\" is resolved. Reply on the ticket if it is not, and tell us how we did.", #"resolved-{number}");
+            tell(customerEmail, $"{number} is resolved", $"We think \"{subject}\" is resolved. Reply on the ticket if it is not, and tell us how we did.", $"resolved-{number}");
         }
 
         on ResponseLate(String number, String subject, String priority) {
-            tell(LEADS, #"{number} is late", #"Nobody has answered \"{subject}\" in time. It is now {priority}.", #"late-{number}");
+            tell(LEADS, $"{number} is late", $"Nobody has answered \"{subject}\" in time. It is now {priority}.", $"late-{number}");
         }
     }
 
@@ -77,7 +77,7 @@ service helpdesk.NoticeService('config/notice-service.ccfg') : version('1.0.0'),
     jobs {
         job RetryNotices {
             let Array<noticeDb.Notice> waiting = noticeDb.Notice.where(delivered: false).where(attempts: lt(10)).limit(100).all();
-            foreach notice in waiting {
+            for notice in waiting {
                 deliver(notice);
             }
         }

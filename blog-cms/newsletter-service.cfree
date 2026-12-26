@@ -72,7 +72,7 @@ service blog.NewsletterService('config/newsletter-service.ccfg') : version('1.0.
         let newsletterDb.Subscriber subscriber = newsletterDb.Subscriber.findOrFail(delivery.subscriberId);
         delivery.attempts = delivery.attempts + 1;
         try {
-            delivery.providerMessageId = send(#"article-{delivery.postId}-{delivery.subscriberId}", subscriber.email, delivery.subject, #"{delivery.body}
+            delivery.providerMessageId = send($"article-{delivery.postId}-{delivery.subscriberId}", subscriber.email, delivery.subject, $"{delivery.body}
 
 To stop these messages, use this code on the unsubscribe page: {subscriber.unsubscribeToken}");
             delivery.status = DeliveryStatus.Sent;
@@ -91,12 +91,12 @@ To stop these messages, use this code on the unsubscribe page: {subscriber.unsub
     subscribe ContentEvents {
         // Every confirmed subscriber gets the new article; the job sends what this queues.
         on PostPublished(UUID postId, String title, String excerpt, String authorName) {
-            foreach subscriber in newsletterDb.Subscriber.where(status: SubscriberStatus.Active).all() {
+            for subscriber in newsletterDb.Subscriber.where(status: SubscriberStatus.Active).all() {
                 newsletterDb.Delivery.create({
                     subscriberId: subscriber.id,
                     postId: postId,
-                    subject: #"New on Fieldnotes: {title}",
-                    body: #"{authorName} wrote: {excerpt}"
+                    subject: $"New on Fieldnotes: {title}",
+                    body: $"{authorName} wrote: {excerpt}"
                 });
             }
         }
@@ -104,7 +104,7 @@ To stop these messages, use this code on the unsubscribe page: {subscriber.unsub
 
     jobs {
         job SendPendingDeliveries {
-            foreach delivery in newsletterDb.Delivery.where(status: DeliveryStatus.Pending).limit(100).all() {
+            for delivery in newsletterDb.Delivery.where(status: DeliveryStatus.Pending).limit(100).all() {
                 sendDelivery(delivery);
             }
         }
@@ -120,7 +120,7 @@ To stop these messages, use this code on the unsubscribe page: {subscriber.unsub
                     confirmToken: Random.string(32, '0123456789abcdef'),
                     unsubscribeToken: Random.string(32, '0123456789abcdef')
                 });
-                send(#"confirm-{created.id}", created.email, "Confirm your Fieldnotes subscription", #"Your confirmation code is {created.confirmToken}. Enter it on the newsletter page to finish subscribing.");
+                send($"confirm-{created.id}", created.email, "Confirm your Fieldnotes subscription", $"Your confirmation code is {created.confirmToken}. Enter it on the newsletter page to finish subscribing.");
             }
             return SubscribeResponse { accepted: true };
         }

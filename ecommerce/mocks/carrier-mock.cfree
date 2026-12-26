@@ -85,7 +85,7 @@ service ecommerce.CarrierMock('config/mocks/carrier-mock.ccfg')
                 city: request.city,
                 country: request.country,
                 weightKg: request.weightKg,
-                reference: #"cons_{Random.string(24, '0123456789abcdef')}",
+                reference: $"cons_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey
             });
             return answerOf(created);
@@ -137,13 +137,13 @@ service ecommerce.CarrierMock('config/mocks/carrier-mock.ccfg')
                 .whereIn(status: [ConsignmentStatus.Accepted, ConsignmentStatus.PickedUp, ConsignmentStatus.InTransit, ConsignmentStatus.OutForDelivery])
                 .limit(200)
                 .all();
-            foreach row in open {
+            for row in open {
                 if (row.createdAt < now.addMinutes(-MINUTES_TO_DELIVERY)) {
                     row.status = ConsignmentStatus.Delivered;
                     row.location = row.city;
                 } else if (row.createdAt < now.addMinutes(-MINUTES_TO_ROUND)) {
                     row.status = ConsignmentStatus.OutForDelivery;
-                    row.location = #"Local depot, {row.city}";
+                    row.location = $"Local depot, {row.city}";
                 } else if (row.createdAt < now.addMinutes(-MINUTES_TO_TRANSIT)) {
                     row.status = ConsignmentStatus.InTransit;
                     row.location = "On the road";

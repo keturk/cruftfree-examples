@@ -114,9 +114,9 @@ app hr.Employee('config/employee-app.ccfg') : version('2.0.0') {
             list(data: payslips) {
                 heading(item.period);
                 badge(item.status);
-                text(Msg.grossLine(amount: Fmt.money(item.gross)));
-                text(Msg.taxLine(amount: Fmt.money(item.tax)));
-                text(Msg.netLine(amount: Fmt.money(item.net)));
+                text(Msg.grossLine(amount: Fmt.money(item.gross, "USD")));
+                text(Msg.taxLine(amount: Fmt.money(item.tax, "USD")));
+                text(Msg.netLine(amount: Fmt.money(item.net, "USD")));
             }
         }
     }

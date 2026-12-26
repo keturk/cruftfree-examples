@@ -235,10 +235,10 @@ app healthcare.Clinic('config/clinic-app.ccfg') : version('2.0.0') {
                 }
                 tab(Msg.tabBilling) : badge(chart.claims.length) {
                     list(data: chart.claims) {
-                        heading(Fmt.money(item.billedAmount));
+                        heading(Fmt.money(item.billedAmount, "USD"));
                         badge(item.state);
                         text(Fmt.date(item.visitedAt));
-                        text(Msg.oweLine(amount: Fmt.money(item.patientOwes)));
+                        text(Msg.oweLine(amount: Fmt.money(item.patientOwes, "USD")));
                     }
                 }
                 tab(Msg.tabAccess) {
@@ -349,9 +349,9 @@ app healthcare.Clinic('config/clinic-app.ccfg') : version('2.0.0') {
         view {
             pageHeader(Msg.billingTitle, Msg.billingSubtitle);
             grid : style(statRow) {
-                stat(Msg.statBilled, Fmt.money(summary.billed)) : icon(receipt_long);
-                stat(Msg.statFromInsurers, Fmt.money(summary.fromInsurers)) : icon(health_and_safety), tone(success);
-                stat(Msg.statFromPatients, Fmt.money(summary.fromPatients)) : icon(person), tone(info);
+                stat(Msg.statBilled, Fmt.money(summary.billed, "USD")) : icon(receipt_long);
+                stat(Msg.statFromInsurers, Fmt.money(summary.fromInsurers, "USD")) : icon(health_and_safety), tone(success);
+                stat(Msg.statFromPatients, Fmt.money(summary.fromPatients, "USD")) : icon(person), tone(info);
                 stat(Msg.statAwaiting, Fmt.number(summary.awaitingDecision)) : icon(hourglass_top), tone(warning);
             }
             section(Msg.byStateTitle) {

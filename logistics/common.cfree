@@ -14,6 +14,6 @@ module logistics.common {
     /// A tracking number is the only thing the public page asks for, so it must not be guessable: ten
     /// characters from an alphabet with nothing that reads like something else.
     fn newTrackingNumber() -> String {
-        return #"QL-{Random.string(10, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789')}";
+        return $"QL-{Random.string(10, 'ABCDEFGHJKMNPQRSTUVWXYZ23456789')}";
     }
 }

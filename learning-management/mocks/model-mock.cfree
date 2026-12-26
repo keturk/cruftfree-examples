@@ -24,7 +24,7 @@ service lms.ModelMock('config/mocks/model-mock.ccfg')
 
     // An agent's prompt carries each value it interpolates inside <data> delimiters.
     fn tagged(String text, String tag) -> String {
-        return text.split(#"<{tag}><data>")[1].split("</data>")[0];
+        return text.split($"<{tag}><data>")[1].split("</data>")[0];
     }
 
     fn asksForRefund(String question) -> Boolean {
@@ -41,7 +41,7 @@ service lms.ModelMock('config/mocks/model-mock.ccfg')
             type: "message",
             role: "assistant",
             stop_reason: "tool_use",
-            content: [{ type: "tool_use", id: #"toolu_{Random.string(16)}", name: name, input: input }],
+            content: [{ type: "tool_use", id: $"toolu_{Random.string(16)}", name: name, input: input }],
             usage: usage()
         };
     }
@@ -61,11 +61,11 @@ service lms.ModelMock('config/mocks/model-mock.ccfg')
         let JSON result = JSON.parse(toolResult);
         if (toolResult.contains("\"refunded\"")) {
             let String course = JSON.get(result, "courseTitle");
-            return finish(#"Your instructor agreed. Your refund for {course} is on its way.");
+            return finish($"Your instructor agreed. Your refund for {course} is on its way.");
         }
         let String title = JSON.get(result, "title");
         let String body = JSON.get(result, "body");
-        return finish(#"From {title}: {body.substring(0, 400)}");
+        return finish($"From {title}: {body[0..400]}");
     }
 
     fn openingMove(String prompt) -> JSON {

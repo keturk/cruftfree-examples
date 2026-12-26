@@ -67,7 +67,7 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
         on RequestStatusChanged(UUID requestId, String requestNumber, RequestStatus oldStatus, RequestStatus newStatus) {
             let requestDb.ServiceRequest? request = requestDb.ServiceRequest.find(requestId);
             if (request != null && request.reporterPhone != null) {
-                textReporter(request.reporterPhone, #"status-{requestId}-{newStatus}", #"Port Alder 311: {requestNumber} is now {newStatus}.");
+                textReporter(request.reporterPhone, $"status-{requestId}-{newStatus}", $"Port Alder 311: {requestNumber} is now {newStatus}.");
             }
         }
     }
@@ -183,7 +183,7 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
             RequestUpdate.create({ requestId: created.id, status: RequestStatus.Open, note: "Report received" });
             place(created);
             if (request.phone != null) {
-                textReporter(request.phone, #"receipt-{created.id}", #"Port Alder 311: we have your report. Your reference is {created.requestNumber}.");
+                textReporter(request.phone, $"receipt-{created.id}", $"Port Alder 311: we have your report. Your reference is {created.requestNumber}.");
             }
             return viewOf(created);
         }

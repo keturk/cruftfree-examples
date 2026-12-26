@@ -69,9 +69,9 @@ service finance.KycMock('config/mocks/kyc-mock.ccfg')
         post(CreateCheckRequest request) : auth(required, providers: [kycKeys]) -> Check {
             let CheckOutcome outcome = outcomeFor(request.documentNumber);
             let IdentityCheck created = IdentityCheck.create({
-                checkId: #"chk_{Random.string(24, '0123456789abcdef')}",
+                checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
                 fullName: request.fullName,
-                documentLast4: request.documentNumber.substring(request.documentNumber.length - 4),
+                documentLast4: request.documentNumber[request.documentNumber.length - 4..],
                 outcome: outcome,
                 reason: reasonFor(outcome)
             });

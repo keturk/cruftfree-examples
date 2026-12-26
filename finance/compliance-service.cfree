@@ -114,11 +114,11 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
 
     subscribe AccountEvents {
         on AccountOpened(UUID accountId, String accountNumber, String ownerUserId, AccountType type) {
-            audit("account.opened", accountNumber, #"Opened as {type}");
+            audit("account.opened", accountNumber, $"Opened as {type}");
         }
 
         on AccountStatusChanged(UUID accountId, String accountNumber, AccountStatus oldStatus, AccountStatus newStatus) {
-            audit("account.status", accountNumber, #"{oldStatus} to {newStatus}");
+            audit("account.status", accountNumber, $"{oldStatus} to {newStatus}");
             if (newStatus == AccountStatus.Frozen) {
                 complianceDb.ComplianceAlert.create({
                     type: AlertType.AccountFrozen,
@@ -208,7 +208,7 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
             steps(6);
             onDecision(onFreezeDecided);
             prompt {
-                return #"
+                return $"
                     You help a bank's compliance officer with one alert. Read it with readAlert first. Propose freezing
                     the account with proposeFreeze only when the alert is critical or several alerts are open on the
                     account. Otherwise say briefly what the officer should check. A person decides every freeze.

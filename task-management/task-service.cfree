@@ -164,7 +164,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
     fn finish(taskDb.Task task) {
         transaction(taskDb) {
             let Array<taskDb.Blocker> waiting = taskDb.Blocker.where(blockerTaskId: task.id).all();
-            foreach edge in waiting {
+            for edge in waiting {
                 let taskDb.Task freed = taskDb.Task.where(id: edge.taskId).forUpdate().firstOrFail();
                 freed.openBlockers = Math.max(freed.openBlockers - 1, 0);
                 freed.save();
@@ -179,7 +179,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
     /// Reopening a finished task puts it back in the way of whatever it blocks.
     fn reopenBlockers(taskDb.Task task) {
         let Array<taskDb.Blocker> waiting = taskDb.Blocker.where(blockerTaskId: task.id).all();
-        foreach edge in waiting {
+        for edge in waiting {
             let taskDb.Task held = taskDb.Task.where(id: edge.taskId).firstOrFail();
             held.openBlockers = held.openBlockers + 1;
             held.save();
@@ -252,7 +252,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
                 projectName: access.projectName,
                 chatChannel: access.chatChannel
             });
-            logActivity(created, #"created {created.title}");
+            logActivity(created, $"created {created.title}");
             return created;
         }
 
@@ -278,7 +278,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
                 task.status = request.status;
                 task.save();
             }
-            logActivity(task, #"moved it to {request.status}");
+            logActivity(task, $"moved it to {request.status}");
             return task;
         }
 
@@ -293,7 +293,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             task.assigneeName = request.personName;
             task.assigneeEmail = request.email;
             task.save();
-            logActivity(task, #"gave it to {request.personName}");
+            logActivity(task, $"gave it to {request.personName}");
             dispatch TaskAssigned(task.number, task.title, task.projectName, request.personName, request.email, actorName());
             return task;
         }
@@ -339,7 +339,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
                 task.openBlockers = task.openBlockers + 1;
                 task.save();
             }
-            logActivity(task, #"is now waiting on {blocker.number}");
+            logActivity(task, $"is now waiting on {blocker.number}");
             return task;
         }
     }
@@ -374,7 +374,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
         job TellOverdueTasks {
             let DateTime now = DateTime.now();
             let Array<taskDb.Task> late = taskDb.Task.where(dueAt: lt(now)).whereIn(status: [TaskStatus.Todo, TaskStatus.InProgress, TaskStatus.Review]).limit(200).all();
-            foreach task in late {
+            for task in late {
                 if (task.overdueToldAt == null || task.overdueToldAt < now.startOfDay()) {
                     task.overdueToldAt = now;
                     task.save();

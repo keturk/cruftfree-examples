@@ -108,7 +108,7 @@ app fooddelivery.Kitchen('config/kitchen-app.ccfg') : version('2.0.0') {
             board(data: orders, column: o => o.status) : onMove(moveOrder(item.id, column)) {
                 heading(item.orderNumber);
                 text(item.dropoffAddress);
-                text(Fmt.money(item.total));
+                text(Fmt.money(item.total, "USD"));
             }
         }
     }

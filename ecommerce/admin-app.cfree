@@ -77,8 +77,8 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
         view {
             pageHeader(Msg.dashboardTitle, Msg.dashboardSubtitle);
             grid : style(statRow) {
-                stat(Msg.statTakenToday, Fmt.money(money.takenToday)) : icon(payments);
-                stat(Msg.statTakenWeek, Fmt.money(money.takenThisWeek)) : icon(trending_up);
+                stat(Msg.statTakenToday, Fmt.money(money.takenToday, "USD")) : icon(payments);
+                stat(Msg.statTakenWeek, Fmt.money(money.takenThisWeek, "USD")) : icon(trending_up);
                 stat(Msg.statPlacedToday, Fmt.number(orders.placedToday)) : icon(receipt_long);
                 stat(Msg.statToShip, Fmt.number(orders.waitingToShip)) : icon(inventory);
                 stat(Msg.statMoving, Fmt.number(shipping.moving)) : icon(local_shipping);
@@ -157,18 +157,18 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
                 section(Msg.itemsTitle) {
                     list(data: order.lines) {
                         heading(item.productName);
-                        text(Msg.lineFacts(quantity: Fmt.number(item.quantity), price: Fmt.money(item.unitPrice), total: Fmt.money(item.total)));
+                        text(Msg.lineFacts(quantity: Fmt.number(item.quantity), price: Fmt.money(item.unitPrice, "USD"), total: Fmt.money(item.total, "USD")));
                     }
                     card {
-                        text(Msg.moneyLine(subtotal: Fmt.money(order.subtotal), tax: Fmt.money(order.tax), shipping: Fmt.money(order.shippingCost)));
-                        heading(Msg.totalLine(amount: Fmt.money(order.total)));
+                        text(Msg.moneyLine(subtotal: Fmt.money(order.subtotal, "USD"), tax: Fmt.money(order.tax, "USD"), shipping: Fmt.money(order.shippingCost, "USD")));
+                        heading(Msg.totalLine(amount: Fmt.money(order.total, "USD")));
                     }
                 }
                 section(Msg.moneyAndParcel) {
                     foreach (payment in payments) {
                         card(Msg.paymentLine(reference: payment.transactionId)) {
                             badge(payment.status);
-                            text(Fmt.money(payment.amount));
+                            text(Fmt.money(payment.amount, "USD"));
                             when (payment.errorMessage != null) {
                                 callout(payment.errorMessage) : tone(danger);
                             }
@@ -195,7 +195,7 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
     page RefundPayment(UUID orderId) {
         data { order = OrderService.OrderAdminAPI.get.orderView(id: orderId); }
         view {
-            pageHeader(Msg.refundTitle(number: order.orderNumber), Msg.refundSubtitle(total: Fmt.money(order.total))) : back(Orders);
+            pageHeader(Msg.refundTitle(number: order.orderNumber), Msg.refundSubtitle(total: Fmt.money(order.total, "USD"))) : back(Orders);
             card { form(GiveRefund); }
         }
     }
@@ -323,9 +323,9 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
         view {
             pageHeader(Msg.paymentsTitle, Msg.paymentsSubtitle);
             grid : style(statRow) {
-                stat(Msg.statTakenToday, Fmt.money(money.takenToday)) : icon(payments);
-                stat(Msg.statTakenWeek, Fmt.money(money.takenThisWeek)) : icon(trending_up);
-                stat(Msg.statRefunded, Fmt.money(money.refundedThisWeek)) : icon(undo);
+                stat(Msg.statTakenToday, Fmt.money(money.takenToday, "USD")) : icon(payments);
+                stat(Msg.statTakenWeek, Fmt.money(money.takenThisWeek, "USD")) : icon(trending_up);
+                stat(Msg.statRefunded, Fmt.money(money.refundedThisWeek, "USD")) : icon(undo);
                 stat(Msg.statFailed, Fmt.number(money.failedThisWeek)) : icon(report);
             }
             table(AllPayments);

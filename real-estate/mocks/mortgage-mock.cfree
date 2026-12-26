@@ -60,7 +60,7 @@ service realestate.MortgageMock('config/mocks/mortgage-mock.ccfg')
                 applicantEmail: request.applicantEmail,
                 amount: request.amount,
                 decision: request.amount.toFloat() > APPROVAL_LIMIT ? PreapprovalDecision.Declined : PreapprovalDecision.Approved,
-                reference: #"pre_{Random.string(24, '0123456789abcdef')}",
+                reference: $"pre_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey
             });
             return Preapproval { reference: created.reference, decision: created.decision };

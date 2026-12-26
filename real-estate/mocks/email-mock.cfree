@@ -57,7 +57,7 @@ service realestate.EmailMock('config/mocks/email-mock.ccfg')
                 return Delivery { id: existing.deliveryId, status: existing.status };
             }
             let Outbound created = Outbound.create({
-                deliveryId: #"mail_{Random.string(24, '0123456789abcdef')}",
+                deliveryId: $"mail_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 recipient: request.to,
                 subject: request.subject,

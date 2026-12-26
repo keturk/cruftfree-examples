@@ -224,7 +224,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
                 memberId: memberId,
                 visitReference: claim.visitNoteId.toString(),
                 billedAmount: claim.billedAmount,
-                idempotencyKey: #"claim-{claim.visitNoteId}"
+                idempotencyKey: $"claim-{claim.visitNoteId}"
             });
             applyAnswer(claim, answer);
         } catch (Exception e) {
@@ -327,7 +327,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
                 refillsLeft: request.refills,
                 prescribedBy: Auth.identity.fullName ?? Auth.identity.email.toString()
             });
-            sendToPharmacy(created, #"rx-{created.id}");
+            sendToPharmacy(created, $"rx-{created.id}");
             return created;
         }
     }
@@ -342,7 +342,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
             let Money billed = 0.00;
             let Money fromInsurers = 0.00;
             let Money fromPatients = 0.00;
-            foreach claim in claims {
+            for claim in claims {
                 billed = billed + claim.billedAmount;
                 fromInsurers = fromInsurers + claim.insurerPays;
                 fromPatients = fromPatients + claim.patientOwes;
@@ -391,7 +391,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
             prescription.refillsLeft = prescription.refillsLeft - 1;
             prescription.status = PrescriptionStatus.NotSent;
             prescription.save();
-            sendToPharmacy(prescription, #"rx-{prescription.id}-refill-{prescription.refillsLeft}");
+            sendToPharmacy(prescription, $"rx-{prescription.id}-refill-{prescription.refillsLeft}");
             return prescription;
         }
 
@@ -414,7 +414,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
                 .whereIn(status: [PrescriptionStatus.Received, PrescriptionStatus.Filling, PrescriptionStatus.ReadyForPickup])
                 .limit(200)
                 .all();
-            foreach prescription in moving {
+            for prescription in moving {
                 if (prescription.ticketId != null) {
                     try {
                         let PharmacyTicket ticket = PharmacyProvider.PharmacyAPI.get.ticketById(id: prescription.ticketId);
@@ -433,7 +433,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
                             prescription.rejectionReason = ticket.rejectionReason;
                             prescription.save();
                             if (latest == PrescriptionStatus.ReadyForPickup) {
-                                textPatient(prescription.patientId, #"rx-ready-{prescription.ticketId}", #"Ferncrest Clinic: your {prescription.drugName} is ready at the pharmacy.");
+                                textPatient(prescription.patientId, $"rx-ready-{prescription.ticketId}", $"Ferncrest Clinic: your {prescription.drugName} is ready at the pharmacy.");
                             }
                         }
                     } catch (Exception e) {
@@ -446,7 +446,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         // Asks the insurer about claims a person is reviewing, and sends any it could not reach before.
         job SettleClaims {
             let Array<recordDb.InsuranceClaim> open = recordDb.InsuranceClaim.where(state: ClaimState.InReview).limit(200).all();
-            foreach claim in open {
+            for claim in open {
                 if (claim.claimNumber != null) {
                     try {
                         applyAnswer(claim, InsurerProvider.InsurerAPI.get.claimById(id: claim.claimNumber));

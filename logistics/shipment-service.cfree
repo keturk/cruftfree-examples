@@ -143,7 +143,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         shipment.save();
         shipmentDb.TrackingEvent.create({ shipmentId: shipment.id, status: status, note: note });
         // The key is made here, once, so a delivery the broker repeats finds the text it already sent.
-        dispatch TextRecipient(shipment.trackingNumber, shipment.recipientPhone, #"{shipment.trackingNumber}-{Random.string(12, 'abcdefghijklmnopqrstuvwxyz0123456789')}", #"Quayline parcel {shipment.trackingNumber}: {note}");
+        dispatch TextRecipient(shipment.trackingNumber, shipment.recipientPhone, $"{shipment.trackingNumber}-{Random.string(12, 'abcdefghijklmnopqrstuvwxyz0123456789')}", $"Quayline parcel {shipment.trackingNumber}: {note}");
     }
 
     /// What the partner says about a consignment, or nothing if it does not answer. A vendor being down
@@ -176,10 +176,10 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
             address: shipment.recipientAddress,
             city: shipment.city,
             weightKg: shipment.weightKg,
-            idempotencyKey: #"consign-{shipment.id}"
+            idempotencyKey: $"consign-{shipment.id}"
         });
         shipment.carrierReference = consignment.reference;
-        advance(shipment, ShipmentStatus.WithPartner, #"With our delivery partner for {shipment.city}");
+        advance(shipment, ShipmentStatus.WithPartner, $"With our delivery partner for {shipment.city}");
     }
 
     fn dayCount(Int daysAgo) -> DayCount {
@@ -306,7 +306,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         // One failed question must not stop the others.
         job SyncPartnerConsignments {
             let Array<shipmentDb.Shipment> held = shipmentDb.Shipment.where(status: ShipmentStatus.WithPartner).limit(200).all();
-            foreach shipment in held {
+            for shipment in held {
                 if (shipment.carrierReference != null) {
                     let Consignment? consignment = askPartner(shipment.carrierReference);
                     if (consignment != null && consignment.status == ConsignmentStatus.Delivered) {
@@ -321,7 +321,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
 
     test("a tracking number reads clearly and is not short") {
         let String number = newTrackingNumber();
-        assert number.substring(0, 3) == "QL-";
+        assert number[0..3] == "QL-";
         assert number.length == 13;
     }
 

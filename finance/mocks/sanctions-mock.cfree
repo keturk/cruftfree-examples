@@ -50,7 +50,7 @@ service finance.SanctionsMock('config/mocks/sanctions-mock.ccfg')
         post(ScreenRequest request) : auth(required, providers: [sanctionsKeys]) -> Screening {
             let ListedName? listed = ListedName.where(name: request.name.trim().toLowerCase()).first();
             let ScreeningRecord record = ScreeningRecord.create({
-                screeningId: #"scr_{Random.string(24, '0123456789abcdef')}",
+                screeningId: $"scr_{Random.string(24, '0123456789abcdef')}",
                 query: request.name,
                 reference: request.reference,
                 hit: listed != null

@@ -141,7 +141,7 @@ service ecommerce.UserService('config/user-service.ccfg') : version('2.0.0'), de
         // A suspended customer's keys stop working at once, and do not come back with the account.
         on CustomerStatusChanged(UUID customerId, CustomerStatus oldStatus, CustomerStatus newStatus) {
             if (newStatus == CustomerStatus.Suspended) {
-                foreach key in userDb.ApiKey.where(ownerId: customerId, isActive: true).all() {
+                for key in userDb.ApiKey.where(ownerId: customerId, isActive: true).all() {
                     key.isActive = false;
                     key.save();
                 }
@@ -205,7 +205,7 @@ service ecommerce.UserService('config/user-service.ccfg') : version('2.0.0'), de
         post issueApiKey(IssueApiKeyRequest request) : auth(required, providers: [identity]) -> IssuedApiKey {
             let Customer customer = currentCustomer();
             let String rawKey = Crypto.randomBytes(32);
-            let String prefix = rawKey.substring(0, 12);
+            let String prefix = rawKey[0..12];
             let ApiKey key = userDb.ApiKey.create({
                 keyHash: Crypto.sha256(rawKey),
                 ownerId: customer.id,

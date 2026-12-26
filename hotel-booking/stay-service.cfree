@@ -260,7 +260,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
 
     fn cardsOf(Array<stayDb.Stay> stays) -> Array<StayCard> {
         let Array<StayCard> cards = [];
-        foreach stay in stays {
+        for stay in stays {
             cards.push(cardOf(stay));
         }
         return cards;
@@ -281,7 +281,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             .whereIn(status: [StayStatus.Held, StayStatus.Confirmed, StayStatus.CheckedIn])
             .all();
         let Int taken = 0;
-        foreach stay in overlapping {
+        for stay in overlapping {
             if (stay.status != StayStatus.Held || (stay.holdUntil ?? DateTime.now()) > DateTime.now()) {
                 taken = taken + 1;
             }
@@ -319,7 +319,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest {
                 chargeId: charge,
                 amount: stay.total,
-                idempotencyKey: #"refund-{stay.code}"
+                idempotencyKey: $"refund-{stay.code}"
             });
         }
         stay.status = StayStatus.Cancelled;
@@ -335,7 +335,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         get roomTypes() : auth(public) -> Array<RoomTypeCard> {
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).orderBy(nightlyRate: asc).limit(50).all();
             let Array<RoomTypeCard> cards = [];
-            foreach type in types {
+            for type in types {
                 cards.push(roomTypeCardOf(type));
             }
             return cards;
@@ -357,7 +357,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let Int nights = request.arrival.diffInDays(request.departure);
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true, sleeps: gte(request.guests)).orderBy(nightlyRate: asc).limit(50).all();
             let Array<Offer> offers = [];
-            foreach type in types {
+            for type in types {
                 let Int left = leftFor(type, request.arrival, request.departure);
                 if (left > 0) {
                     offers.push(Offer {
@@ -381,7 +381,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             checkDates(request.arrival, request.departure);
             let Int nights = request.arrival.diffInDays(request.departure);
             let String guestName = Auth.identity.fullName ?? Auth.identity.email.toString();
-            let String code = #"MH-{Random.string(6, '0123456789')}";
+            let String code = $"MH-{Random.string(6, '0123456789')}";
             transaction(stayDb) {
                 let stayDb.RoomType type = stayDb.RoomType.where(id: request.roomTypeId, listed: true).forUpdate().firstOrFail();
                 if (request.guests > type.sleeps) {
@@ -425,7 +425,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 amount: stay.total,
                 currency: "USD",
                 reference: stay.code,
-                idempotencyKey: #"stay-{stay.code}-{cardToken}"
+                idempotencyKey: $"stay-{stay.code}-{cardToken}"
             });
             if (answer.status != ChargeStatus.Succeeded) {
                 throw CardDeclinedError();
@@ -472,7 +472,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let Int sellable = 0;
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).limit(50).all();
             let Int taken = 0;
-            foreach type in types {
+            for type in types {
                 sellable = sellable + type.inventory;
                 taken = taken + takenOn(type.id, day);
             }
@@ -499,11 +499,11 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         get occupancy() : auth(required, providers: [identity], roles: [frontDesk]) -> Array<OccupancyPoint> {
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).limit(50).all();
             let Array<OccupancyPoint> points = [];
-            foreach ahead in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] {
+            for ahead in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] {
                 let Date night = Date.now().addDays(ahead);
                 let Int sold = 0;
                 let Int left = 0;
-                foreach type in types {
+                for type in types {
                     let Int taken = takenOn(type.id, night);
                     sold = sold + taken;
                     left = left + type.inventory - taken;
@@ -522,12 +522,12 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 .limit(300)
                 .all();
             let Array<CalendarStay> bars = [];
-            foreach stay in stays {
+            for stay in stays {
                 bars.push(CalendarStay {
                     id: stay.id,
-                    title: #"{stay.guestName}, {stay.roomTypeName}",
-                    startsAt: DateTime.parse(#"{stay.arrival.toISOString()}T12:00:00Z"),
-                    endsAt: DateTime.parse(#"{stay.departure.toISOString()}T12:00:00Z")
+                    title: $"{stay.guestName}, {stay.roomTypeName}",
+                    startsAt: DateTime.parse($"{stay.arrival.toISOString()}T12:00:00Z"),
+                    endsAt: DateTime.parse($"{stay.departure.toISOString()}T12:00:00Z")
                 });
             }
             return bars;
@@ -544,7 +544,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let stayDb.Stay stay = stayDb.Stay.findOrFail(id);
             let Array<stayDb.Room> rooms = stayDb.Room.where(roomTypeId: stay.roomTypeId, condition: RoomCondition.Ready).orderBy(number: asc).limit(100).all();
             let Array<RoomCard> free = [];
-            foreach room in rooms {
+            for room in rooms {
                 if (stayDb.Stay.where(roomNumber: room.number, status: StayStatus.CheckedIn).count() == 0) {
                     free.push(RoomCard { id: room.id, number: room.number, roomTypeName: room.roomTypeName, floor: room.floor, condition: room.condition });
                 }
@@ -616,7 +616,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         get rooms() : auth(required, providers: [identity], roles: [frontDesk]) -> Array<RoomCard> {
             let Array<stayDb.Room> rows = stayDb.Room.all().orderBy(number: asc);
             let Array<RoomCard> cards = [];
-            foreach room in rows {
+            for room in rows {
                 cards.push(RoomCard { id: room.id, number: room.number, roomTypeName: room.roomTypeName, floor: room.floor, condition: room.condition });
             }
             return cards;
@@ -635,7 +635,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         // A hold nobody paid for goes back on sale. takenOn already ignores it; this tells the guest.
         job ExpireHolds {
             let Array<stayDb.Stay> lapsed = stayDb.Stay.where(status: StayStatus.Held).where(holdUntil: lt(DateTime.now())).limit(200).all();
-            foreach stay in lapsed {
+            for stay in lapsed {
                 stay.status = StayStatus.Expired;
                 stay.holdUntil = null;
                 stay.save();
@@ -647,9 +647,9 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         job PushAvailability {
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).limit(50).all();
             let Array<AvailabilityUpdate> nights = [];
-            foreach ahead in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] {
+            for ahead in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] {
                 let Date night = Date.now().addDays(ahead);
-                foreach type in types {
+                for type in types {
                     nights.push(AvailabilityUpdate {
                         roomType: type.name,
                         night: night,
@@ -664,7 +664,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         // The day before, once. Each notice has its own key, so running this more often sends nothing twice.
         job RemindArrivals {
             let Array<stayDb.Stay> tomorrow = stayDb.Stay.where(arrival: Date.now().addDays(1), status: StayStatus.Confirmed).limit(200).all();
-            foreach stay in tomorrow {
+            for stay in tomorrow {
                 dispatch ArrivingTomorrow(stay.code, stay.guestName, stay.guestEmail.toString(), stay.roomTypeName);
             }
         }

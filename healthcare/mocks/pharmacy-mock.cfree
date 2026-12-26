@@ -74,7 +74,7 @@ service healthcare.PharmacyMock('config/mocks/pharmacy-mock.ccfg')
                 return answerOf(existing);
             }
             return answerOf(PrescriptionTicket.create({
-                ticketId: #"RX-{Random.string(10, '0123456789')}",
+                ticketId: $"RX-{Random.string(10, '0123456789')}",
                 idempotencyKey: request.idempotencyKey,
                 patientName: request.patientName,
                 drugName: request.drugName,

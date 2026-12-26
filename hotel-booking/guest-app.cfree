@@ -87,7 +87,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                         card(room.name) {
                             text(room.summary);
                             text(Msg.sleepsLine(count: Fmt.number(room.sleeps)));
-                            text(Msg.fromLine(price: Fmt.money(room.nightlyRate)));
+                            text(Msg.fromLine(price: Fmt.money(room.nightlyRate, "USD")));
                             link(Msg.seeRoom, RoomPage, id: room.id) : icon(arrow_forward);
                         }
                     }
@@ -105,7 +105,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 markdown(room.description);
                 row {
                     badge(Msg.sleepsLine(count: Fmt.number(room.sleeps)));
-                    badge(Msg.fromLine(price: Fmt.money(room.nightlyRate)));
+                    badge(Msg.fromLine(price: Fmt.money(room.nightlyRate, "USD")));
                 }
             }
             link(Msg.chooseDatesLink, Home) : kind(primary);
@@ -136,7 +136,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                         when (offer.left < 3) {
                             callout(Msg.fewLeft(count: Fmt.number(offer.left))) : tone(warning);
                         }
-                        heading(Fmt.money(offer.total));
+                        heading(Fmt.money(offer.total, "USD"));
                         button(Msg.bookThis) : onClick(pick(offer)), kind(primary), icon(arrow_forward);
                     }
                 }
@@ -170,7 +170,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 card(offer.name) {
                     text(offer.summary);
                     text(Msg.nightsLine(count: Fmt.number(offer.nights)));
-                    heading(Fmt.money(offer.total));
+                    heading(Fmt.money(offer.total, "USD"));
                     button(Msg.holdRoom) : onClick(holdIt(offer)), kind(primary), icon(lock_clock), busy(holding);
                 }
             }
@@ -197,7 +197,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 callout(Msg.heldUntil(when: Fmt.relative(stay.holdEnds))) : tone(warning);
                 card {
                     text(Msg.stayDates(from: Fmt.date(stay.arrival), until: Fmt.date(stay.departure)));
-                    heading(Fmt.money(stay.total));
+                    heading(Fmt.money(stay.total, "USD"));
                     callout(Msg.testCardsNote) : tone(info);
                     row {
                         button(Msg.payCard) : onClick(payWithGoodCard()), kind(primary), icon(credit_card);
@@ -224,7 +224,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 row {
                     badge(item.status);
                     text(Msg.stayDates(from: Fmt.date(item.arrival), until: Fmt.date(item.departure)));
-                    text(Fmt.money(item.total));
+                    text(Fmt.money(item.total, "USD"));
                 }
             }
         }
@@ -248,7 +248,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 text(Msg.stayDates(from: Fmt.date(stay.arrival), until: Fmt.date(stay.departure)));
                 text(Msg.nightsLine(count: Fmt.number(stay.nights)));
                 text(Msg.guestsLine(count: Fmt.number(stay.guests)));
-                heading(Fmt.money(stay.total));
+                heading(Fmt.money(stay.total, "USD"));
                 when (stay.roomNumber != null) {
                     callout(Msg.yourRoom(number: stay.roomNumber)) : tone(success);
                 }

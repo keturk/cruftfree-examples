@@ -141,19 +141,19 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
         if (status == ShipmentStatus.Delivered) {
             shipment.actualDelivery = DateTime.now();
         } else if (status == ShipmentStatus.Failed) {
-            shipment.failureReason = #"The carrier reports the parcel lost near {location}";
+            shipment.failureReason = $"The carrier reports the parcel lost near {location}";
         }
         shipment.save();
         redis.TrackingCache.delete(shipment.trackingNumber);
     }
 
     fn statusFromCarrier(ConsignmentStatus status) -> ShipmentStatus {
-        if (status == ConsignmentStatus.PickedUp) return ShipmentStatus.PickedUp;
-        if (status == ConsignmentStatus.InTransit) return ShipmentStatus.InTransit;
-        if (status == ConsignmentStatus.OutForDelivery) return ShipmentStatus.OutForDelivery;
-        if (status == ConsignmentStatus.Delivered) return ShipmentStatus.Delivered;
-        if (status == ConsignmentStatus.Lost) return ShipmentStatus.Failed;
-        if (status == ConsignmentStatus.Cancelled) return ShipmentStatus.Cancelled;
+        if (status == ConsignmentStatus.PickedUp) { return ShipmentStatus.PickedUp; }
+        if (status == ConsignmentStatus.InTransit) { return ShipmentStatus.InTransit; }
+        if (status == ConsignmentStatus.OutForDelivery) { return ShipmentStatus.OutForDelivery; }
+        if (status == ConsignmentStatus.Delivered) { return ShipmentStatus.Delivered; }
+        if (status == ConsignmentStatus.Lost) { return ShipmentStatus.Failed; }
+        if (status == ConsignmentStatus.Cancelled) { return ShipmentStatus.Cancelled; }
         return ShipmentStatus.Pending;
     }
 
@@ -175,7 +175,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
                 weightKg: estimatedWeight,
                 estimatedDelivery: DateTime.now().addDays(deliveryDays(shippingAddress))
             });
-            foreach item in items {
+            for item in items {
                 shippingDb.ShipmentItem.create({
                     shipment: shipment,
                     productId: item.productId,
@@ -188,7 +188,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
                 city: shippingAddress.city,
                 country: shippingAddress.country,
                 weightKg: estimatedWeight,
-                idempotencyKey: #"shipment-{shipment.id}"
+                idempotencyKey: $"shipment-{shipment.id}"
             });
             shipment.carrierReference = booked.reference;
             shipment.save();
@@ -223,7 +223,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
         @path('/order/:orderId')
         get forOrder(UUID orderId) : auth(required, providers: [identity]) -> Array<PublicTracking> {
             let Array<PublicTracking> found = [];
-            foreach shipment in shippingDb.Shipment.where(orderId: orderId, customerId: Auth.userId()).all() {
+            for shipment in shippingDb.Shipment.where(orderId: orderId, customerId: Auth.userId()).all() {
                 found.push(trackingOf(shipment));
             }
             return found;
@@ -252,7 +252,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
 
         fn trackingOf(shippingDb.Shipment shipment) -> PublicTracking {
             let Array<TrackingStep> steps = [];
-            foreach event in shippingDb.ShipmentEvent.where(shipmentId: shipment.id).orderBy(timestamp: asc).all() {
+            for event in shippingDb.ShipmentEvent.where(shipmentId: shipment.id).orderBy(timestamp: asc).all() {
                 steps.push(TrackingStep { status: event.status, location: event.location, at: event.timestamp });
             }
             return PublicTracking {
@@ -292,7 +292,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
                 .whereIn(status: [ShipmentStatus.Pending, ShipmentStatus.PickedUp, ShipmentStatus.InTransit, ShipmentStatus.OutForDelivery])
                 .where(createdAt: gt(DateTime.now().addDays(-30)))
                 .all();
-            foreach shipment in moving {
+            for shipment in moving {
                 if (shipment.carrierReference != null) {
                     try {
                         let Consignment news = CarrierProvider.CarrierAPI.get.consignment(reference: shipment.carrierReference);

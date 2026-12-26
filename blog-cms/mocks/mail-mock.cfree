@@ -72,7 +72,7 @@ service blog.MailMock('config/mocks/mail-mock.ccfg')
                 return toMail(existing);
             }
             let SentMail created = SentMail.create({
-                messageId: #"msg_{Random.string(24, '0123456789abcdef')}",
+                messageId: $"msg_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 recipient: request.to,
                 subject: request.subject,

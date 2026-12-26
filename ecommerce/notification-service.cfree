@@ -65,7 +65,7 @@ service ecommerce.NotificationService('config/notification-service.ccfg')
             to: recipient.toString(),
             subject: subject,
             body: body,
-            idempotencyKey: #"{orderId}-{subject}"
+            idempotencyKey: $"{orderId}-{subject}"
         });
         notificationDb.NotificationAudit.create({
             orderId: orderId,
@@ -81,7 +81,7 @@ service ecommerce.NotificationService('config/notification-service.ccfg')
             orderId,
             customerEmail,
             orderNumber,
-            #"We have your order {orderNumber}",
+            $"We have your order {orderNumber}",
             "Thank you. We will write again as soon as your payment has gone through and when your parcel leaves us."
         );
     }

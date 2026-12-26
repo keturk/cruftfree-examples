@@ -337,7 +337,7 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         // projection stays the only thing that writes the directory.
         job RebuildDirectory {
             let Array<employeeDb.Employee> people = employeeDb.Employee.limit(5000).all();
-            foreach person in people {
+            for person in people {
                 dispatch EmployeeChanged(person.id, person.fullName, person.jobTitle, person.workEmail, person.department, person.status);
             }
         }

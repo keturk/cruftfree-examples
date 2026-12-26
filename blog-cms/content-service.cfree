@@ -100,7 +100,7 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
         on AuthorStatusChanged(UUID authorId, String userId, AuthorStatus oldStatus, AuthorStatus newStatus) {
             redis.AuthorActive.set(userId, { userId: userId, isActive: newStatus == AuthorStatus.Active });
             if (newStatus == AuthorStatus.Suspended) {
-                foreach post in contentDb.Post.where(authorId: userId, status: PostStatus.Published).all() {
+                for post in contentDb.Post.where(authorId: userId, status: PostStatus.Published).all() {
                     post.status = PostStatus.Archived;
                     post.save();
                 }
@@ -121,7 +121,7 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
     jobs {
         // Publishes each scheduled article once its time comes.
         job PublishScheduledPosts {
-            foreach post in contentDb.Post.where(status: PostStatus.Scheduled).all() {
+            for post in contentDb.Post.where(status: PostStatus.Scheduled).all() {
                 if (post.scheduledFor != null && post.scheduledFor <= DateTime.now()) {
                     post.status = PostStatus.Published;
                     post.publishedAt = DateTime.now();

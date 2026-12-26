@@ -20,7 +20,7 @@ module ecommerce.common {
         }
 
         fn getDiscountPercent() -> Percentage {
-            if (!hasDiscount()) return 0;
+            if (!hasDiscount()) { return 0; }
             let Money listPrice = compareAtPrice ?? price;
             return Math.round(((listPrice - price) / listPrice) * 100, 0);
         }
@@ -58,14 +58,14 @@ module ecommerce.common {
     }
 
     fn generateOrderNumber() -> String {
-        return #"WW-{DateTime.now().format('yyMMDD')}-{Random.string(6, '0123456789')}";
+        return $"WW-{DateTime.now().format('yyMMDD')}-{Random.string(6, '0123456789')}";
     }
 
     fn generateTransactionId() -> String {
-        return #"TXN-{DateTime.now().format('YYYYMMDDHHmmss')}-{Random.string(8, '0123456789ABCDEF')}";
+        return $"TXN-{DateTime.now().format('YYYYMMDDHHmmss')}-{Random.string(8, '0123456789ABCDEF')}";
     }
 
     fn generateTrackingNumber() -> String {
-        return #"WWT{Random.string(10, '0123456789')}";
+        return $"WWT{Random.string(10, '0123456789')}";
     }
 }

@@ -245,14 +245,14 @@ app hr.Console('config/console-app.ccfg') : version('2.0.0') {
             }
             grid : style(statRow) {
                 stat(Msg.statPeople, Fmt.number(detail.run.people)) : icon(groups);
-                stat(Msg.statGross, Fmt.money(detail.run.totalGross)) : icon(payments);
-                stat(Msg.statNet, Fmt.money(detail.run.totalNet)) : icon(account_balance), tone(success);
+                stat(Msg.statGross, Fmt.money(detail.run.totalGross, "USD")) : icon(payments);
+                stat(Msg.statNet, Fmt.money(detail.run.totalNet, "USD")) : icon(account_balance), tone(success);
             }
             section(Msg.payslipsTitle) {
                 list(data: detail.payslips) {
                     heading(item.employeeName);
                     badge(item.status);
-                    text(Msg.netLine(amount: Fmt.money(item.net)));
+                    text(Msg.netLine(amount: Fmt.money(item.net, "USD")));
                     when (item.failureReason != null) {
                         callout(item.failureReason) : tone(danger);
                     }
@@ -376,7 +376,7 @@ app hr.Console('config/console-app.ccfg') : version('2.0.0') {
                 card(Msg.offerTitle) {
                     badge(application.offerState);
                     when (application.offeredSalary != null) {
-                        text(Fmt.money(application.offeredSalary));
+                        text(Fmt.money(application.offeredSalary, "USD"));
                     }
                 }
             }

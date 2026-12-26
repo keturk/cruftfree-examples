@@ -50,7 +50,7 @@ service helpdesk.KnowledgeService('config/knowledge-service.ccfg') : version('1.
 
     fn cardsOf(Array<knowledgeDb.Article> articles) -> Array<ArticleCard> {
         let Array<ArticleCard> cards = [];
-        foreach article in articles {
+        for article in articles {
             cards.push(cardOf(article));
         }
         return cards;

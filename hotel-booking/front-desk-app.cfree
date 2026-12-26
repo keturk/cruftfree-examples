@@ -98,7 +98,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
                     row {
                         text(item.roomNumber ?? Msg.noRoom);
                         text(item.roomTypeName);
-                        text(Fmt.money(item.total));
+                        text(Fmt.money(item.total, "USD"));
                     }
                 }
             }
@@ -188,7 +188,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
                 stat(Msg.statRoomType, detail.stay.roomTypeName) : icon(king_bed);
                 stat(Msg.statRoom, detail.stay.roomNumber ?? Msg.noRoom) : icon(door_front);
                 stat(Msg.statEmail, detail.guestEmail) : icon(mail);
-                stat(Msg.statTotal, Fmt.money(detail.stay.total)) : icon(payments);
+                stat(Msg.statTotal, Fmt.money(detail.stay.total, "USD")) : icon(payments);
             }
             card {
                 text(Msg.stayDates(from: Fmt.date(detail.stay.arrival), until: Fmt.date(detail.stay.departure)));

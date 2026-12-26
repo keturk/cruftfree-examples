@@ -176,8 +176,8 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
             from.save();
             to.balance = to.balance + transfer.amount;
             to.save();
-            let String debitLine = transfer.memo ?? (transfer.payeeName ?? #"To {to.accountNumber}");
-            let String creditLine = transfer.memo ?? #"From {from.accountNumber}";
+            let String debitLine = transfer.memo ?? (transfer.payeeName ?? $"To {to.accountNumber}");
+            let String creditLine = transfer.memo ?? $"From {from.accountNumber}";
             ledgerDb.LedgerEntry.create({ transferId: transfer.id, accountId: from.id, accountNumber: from.accountNumber, reference: transfer.reference, description: debitLine, currency: from.currency, side: EntrySide.Debit, amount: transfer.amount });
             ledgerDb.LedgerEntry.create({ transferId: transfer.id, accountId: to.id, accountNumber: to.accountNumber, reference: transfer.reference, description: creditLine, currency: to.currency, side: EntrySide.Credit, amount: transfer.amount });
         }
@@ -257,7 +257,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
             });
             let Screening screening = SanctionsProvider.SanctionsAPI.post.screen(ScreenRequest { name: request.payeeName, reference: created.reference });
             if (screening.hit) {
-                created.holdReason = #"The payee matches the sanctions entry {screening.matchedName ?? request.payeeName}";
+                created.holdReason = $"The payee matches the sanctions entry {screening.matchedName ?? request.payeeName}";
                 created.save();
                 dispatch TransferHeld(created.id, created.reference, from.id, created.amount, created.holdReason ?? "");
                 return created;
@@ -280,7 +280,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
                     fromNumber: clearing.accountNumber,
                     toNumber: from.accountNumber,
                     amount: request.amount,
-                    memo: #"Returned: {created.reference}"
+                    memo: $"Returned: {created.reference}"
                 });
                 post(refund);
                 created.status = TransferStatus.Rejected;
@@ -345,7 +345,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
                 let Array<ledgerDb.Transfer> posted = ledgerDb.Transfer.where(status: TransferStatus.Posted).where(createdAt: gte(since)).where(createdAt: lt(until)).all();
                 let Money total = 0.00;
                 let Boolean balanced = true;
-                foreach transfer in posted {
+                for transfer in posted {
                     total = total + transfer.amount;
                     if (ledgerDb.LedgerEntry.where(transferId: transfer.id).count() != 2) {
                         balanced = false;

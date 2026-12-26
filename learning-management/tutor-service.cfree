@@ -101,7 +101,7 @@ service lms.TutorService('config/tutor-service.ccfg') : version('2.0.0'), descri
             steps(6);
             onDecision(onRefundDecided);
             prompt {
-                return #"
+                return $"
                     You are a patient tutor. Answer from the lesson, never from anywhere else: read it with
                     readLesson first. If the student wants their money back, call offerRefund with this exchange's
                     id and a short reason. A person decides, so never promise the money yourself.

@@ -64,7 +64,7 @@ app lms.Student('config/student-app.ccfg') : version('2.0.0') {
                         text(course.summary);
                         text(Msg.taughtBy(name: course.instructorName));
                         text(Msg.courseFacts(lessons: Fmt.number(course.lessonCount), minutes: Fmt.number(course.totalMinutes)));
-                        text(Fmt.money(course.price));
+                        text(Fmt.money(course.price, "USD"));
                         link(Msg.seeCourse, CourseDetail, id: course.id) : kind(primary), icon(arrow_forward);
                     }
                 }
@@ -89,7 +89,7 @@ app lms.Student('config/student-app.ccfg') : version('2.0.0') {
         view {
             pageHeader(course.title, course.instructorName) : back(Catalog) {
                 badge(course.level);
-                button(Msg.enrollFor(price: Fmt.money(course.price))) : onClick(startEnrolling()), kind(primary), icon(shopping_cart);
+                button(Msg.enrollFor(price: Fmt.money(course.price, "USD"))) : onClick(startEnrolling()), kind(primary), icon(shopping_cart);
             }
             when (enrolling) {
                 dialog(Msg.enrollTitle) : onClose(stopEnrolling()) {

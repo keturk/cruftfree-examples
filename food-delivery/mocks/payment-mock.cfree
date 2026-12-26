@@ -77,7 +77,7 @@ service fooddelivery.PaymentMock('config/mocks/payment-mock.ccfg')
             }
             let Boolean declined = request.cardToken == DECLINED_TOKEN;
             let CardCharge created = CardCharge.create({
-                chargeId: #"ch_{Random.string(24, '0123456789abcdef')}",
+                chargeId: $"ch_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 cardToken: request.cardToken,
                 amount: request.amount,

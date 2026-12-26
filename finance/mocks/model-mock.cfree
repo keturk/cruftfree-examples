@@ -24,7 +24,7 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
 
     // An agent's prompt carries each value it interpolates inside <data> delimiters.
     fn tagged(String text, String tag) -> String {
-        return text.split(#"<{tag}><data>")[1].split("</data>")[0];
+        return text.split($"<{tag}><data>")[1].split("</data>")[0];
     }
 
     fn deservesAFreeze(String severity, Int openOnThisAccount) -> Boolean {
@@ -40,7 +40,7 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
             type: "message",
             role: "assistant",
             stop_reason: "tool_use",
-            content: [{ type: "tool_use", id: #"toolu_{Random.string(16)}", name: name, input: input }],
+            content: [{ type: "tool_use", id: $"toolu_{Random.string(16)}", name: name, input: input }],
             usage: usage()
         };
     }
@@ -60,16 +60,16 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
         let JSON result = JSON.parse(toolResult);
         if (toolResult.contains("\"frozen\"")) {
             let String frozenSubject = JSON.get(result, "subject");
-            return finish(#"A second officer agreed. The account behind {frozenSubject} is frozen.");
+            return finish($"A second officer agreed. The account behind {frozenSubject} is frozen.");
         }
         let String subject = JSON.get(result, "subject");
         let String severity = JSON.get(result, "severity");
         let Int open = JSON.get(result, "openOnThisAccount");
         if (deservesAFreeze(severity, open)) {
             modelDb.ModelCall.create({ move: ModelMove.ProposeFreeze, detail: subject });
-            return callTool("proposeFreeze", { alertId: alertId, reason: #"Severity {severity}, with {open} open on this account." });
+            return callTool("proposeFreeze", { alertId: alertId, reason: $"Severity {severity}, with {open} open on this account." });
         }
-        return finish(#"{subject} looks routine. Check the source of funds before closing it.");
+        return finish($"{subject} looks routine. Check the source of funds before closing it.");
     }
 
     // The provider's public API. A handle sends no key over plain HTTP, by rule, so this route has none; it holds

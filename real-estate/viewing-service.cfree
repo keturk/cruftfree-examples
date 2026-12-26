@@ -56,8 +56,8 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
                 .where(startsAt: gte(DateTime.now()))
                 .limit(100)
                 .all();
-            foreach viewing in upcoming {
-                sendMail(viewing.buyerEmail.toString(), #"New price for {title}", #"The home you are going to see now asks ${newPrice.toString()}.", #"price-{viewing.id}-{newPrice.toString()}");
+            for viewing in upcoming {
+                sendMail(viewing.buyerEmail.toString(), $"New price for {title}", $"The home you are going to see now asks ${newPrice.toString()}.", $"price-{viewing.id}-{newPrice.toString()}");
             }
         }
     }
@@ -180,7 +180,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
             }
             viewing.status = ViewingStatus.Confirmed;
             viewing.save();
-            sendMail(viewing.buyerEmail.toString(), #"Your viewing of {viewing.listingTitle}", #"{viewing.agentName} will meet you on {viewing.startsAt.format('MMM dd')} at {viewing.startsAt.format('HH:mm')}.", #"confirmed-{viewing.id}");
+            sendMail(viewing.buyerEmail.toString(), $"Your viewing of {viewing.listingTitle}", $"{viewing.agentName} will meet you on {viewing.startsAt.format('MMM dd')} at {viewing.startsAt.format('HH:mm')}.", $"confirmed-{viewing.id}");
             return viewing;
         }
 
@@ -216,8 +216,8 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
                 .where(startsAt: lt(DateTime.now().addHours(24)))
                 .limit(200)
                 .all();
-            foreach viewing in soon {
-                sendMail(viewing.buyerEmail.toString(), #"Tomorrow: {viewing.listingTitle}", #"{viewing.agentName} will meet you at {viewing.startsAt.format('HH:mm')}.", #"reminder-{viewing.id}");
+            for viewing in soon {
+                sendMail(viewing.buyerEmail.toString(), $"Tomorrow: {viewing.listingTitle}", $"{viewing.agentName} will meet you at {viewing.startsAt.format('HH:mm')}.", $"reminder-{viewing.id}");
                 viewing.reminderSent = true;
                 viewing.save();
             }

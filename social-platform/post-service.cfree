@@ -137,7 +137,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
     }
 
     fn excerptOf(String body) -> String {
-        return body.length > 140 ? body.substring(0, 140) : body;
+        return body.length > 140 ? body[0..140] : body;
     }
 
     fn authorFacts() -> AuthorFacts {
@@ -172,9 +172,9 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
     }
 
     fn indexTags(postDb.Post post) {
-        foreach word in post.body.split(" ") {
+        for word in post.body.split(" ") {
             if (word.startsWith("#") && word.length > 1) {
-                let String tag = word.substring(1, word.length).toLowerCase();
+                let String tag = word[1..word.length].toLowerCase();
                 if (postDb.TagUse.where(tag: tag, postId: post.id).first() == null) {
                     postDb.TagUse.create({ tag: tag, postId: post.id });
                     let postDb.Hashtag? known = postDb.Hashtag.where(tag: tag).first();
@@ -262,7 +262,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         post createPost(NewPost request) : auth(required, providers: [identity]) -> Post {
             let AuthorFacts me = authorFacts();
             slowDownIfNeeded(me.handle);
-            let ReviewResult answer = reviewed(request.body, #"post-{me.handle}-{Random.string(16, '0123456789abcdef')}");
+            let ReviewResult answer = reviewed(request.body, $"post-{me.handle}-{Random.string(16, '0123456789abcdef')}");
             if (answer.verdict == Verdict.Reject) {
                 throw RejectedError();
             }

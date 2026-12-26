@@ -115,7 +115,7 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
         let Charge answer = PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest {
             chargeId: payment.providerChargeId ?? "",
             amount: amount,
-            idempotencyKey: #"refund-{payment.id}-{amount.toString()}"
+            idempotencyKey: $"refund-{payment.id}-{amount.toString()}"
         });
         paymentDb.Refund.create({
             payment: payment,
@@ -154,7 +154,7 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
             amount: amount,
             currency: currency,
             reference: orderNumber,
-            idempotencyKey: #"order-{orderId}"
+            idempotencyKey: $"order-{orderId}"
         });
         payment.providerChargeId = answer.id;
         payment.processedAt = DateTime.now();
@@ -200,15 +200,15 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
             let DateTime today = DateTime.now().startOfDay();
             let DateTime weekAgo = DateTime.now().addDays(-7);
             let Money takenToday = 0;
-            foreach paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(today)).all() {
+            for paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(today)).all() {
                 takenToday = takenToday + paid.amount;
             }
             let Money takenThisWeek = 0;
-            foreach paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(weekAgo)).all() {
+            for paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(weekAgo)).all() {
                 takenThisWeek = takenThisWeek + paid.amount;
             }
             let Money refundedThisWeek = 0;
-            foreach given in paymentDb.Refund.where(createdAt: gte(weekAgo)).all() {
+            for given in paymentDb.Refund.where(createdAt: gte(weekAgo)).all() {
                 refundedThisWeek = refundedThisWeek + given.amount;
             }
             return PaymentSummary {
@@ -231,7 +231,7 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
                 throw CannotRefundError();
             }
             let Money given = 0;
-            foreach earlier in paymentDb.Refund.where(paymentId: payment.id).all() {
+            for earlier in paymentDb.Refund.where(paymentId: payment.id).all() {
                 given = given + earlier.amount;
             }
             if (given + request.amount > payment.amount) {

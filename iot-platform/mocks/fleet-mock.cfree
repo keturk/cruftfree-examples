@@ -88,7 +88,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
                 return answerOf(existing);
             }
             return answerOf(GatewayCommand.create({
-                commandId: #"cmd_{Random.string(24, '0123456789abcdef')}",
+                commandId: $"cmd_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 serialNumber: request.serialNumber,
                 kind: request.kind,
@@ -148,7 +148,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
         // One minute passes in the simulated fleet: commands land, then every powered device reports.
         job Tick {
             let Array<fleetDb.GatewayCommand> queued = fleetDb.GatewayCommand.where(status: CommandStatus.Queued).limit(100).all();
-            foreach command in queued {
+            for command in queued {
                 let fleetDb.SimulatedDevice? device = fleetDb.SimulatedDevice.where(serialNumber: command.serialNumber).first();
                 if (device == null || !device.poweredOn) {
                     command.status = CommandStatus.Rejected;
@@ -166,7 +166,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
                 command.save();
             }
             let Array<fleetDb.SimulatedDevice> powered = fleetDb.SimulatedDevice.where(poweredOn: true).limit(500).all();
-            foreach device in powered {
+            for device in powered {
                 let Float temperature = Math.round(device.normalTemperature + Random.float(-0.4, 0.4) + (device.doorOpen ? DOOR_OPEN_EFFECT : 0.0), 1);
                 device.lastTemperature = temperature;
                 device.save();

@@ -59,7 +59,7 @@ service hotel.ChannelMock('config/mocks/channel-mock.ccfg')
             if (request.propertyCode != KNOWN_PROPERTY) {
                 throw UnknownPropertyError();
             }
-            foreach update in request.nights {
+            for update in request.nights {
                 let PublishedNight? existing = PublishedNight.where(roomType: update.roomType, night: update.night).first();
                 if (existing != null) {
                     existing.left = update.left;

@@ -61,10 +61,10 @@ service hr.BankMock('config/mocks/bank-mock.ccfg')
             if (existing != null) {
                 return answerOf(existing);
             }
-            let String ending = request.accountNumber.substring(request.accountNumber.length - 4);
+            let String ending = request.accountNumber[request.accountNumber.length - 4..];
             let Boolean rejected = ending == "0000";
             return answerOf(BankPayout.create({
-                payoutId: #"po_{Random.string(24, '0123456789abcdef')}",
+                payoutId: $"po_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 accountNumber: request.accountNumber,
                 accountEnding: ending,

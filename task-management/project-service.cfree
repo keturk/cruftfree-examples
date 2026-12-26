@@ -185,7 +185,7 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
         get mine() : auth(required, providers: [identity]) -> Array<ProjectCard> {
             let Array<Member> memberships = Member.where(email: Auth.identity.email).limit(100).all();
             let Array<ProjectCard> cards = [];
-            foreach membership in memberships {
+            for membership in memberships {
                 let Project project = Project.findOrFail(membership.projectId);
                 cards.push(cardOf(project, membership.role));
             }
@@ -307,7 +307,7 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
             let String number = "";
             transaction(projectDb) {
                 let Project project = Project.where(id: request.projectId).forUpdate().firstOrFail();
-                number = #"{project.code}-{project.nextNumber}";
+                number = $"{project.code}-{project.nextNumber}";
                 project.nextNumber = project.nextNumber + 1;
                 project.save();
             }
