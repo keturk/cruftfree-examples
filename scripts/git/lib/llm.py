@@ -26,7 +26,7 @@ import tempfile
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Final
@@ -40,6 +40,7 @@ SOURCES: Final = (SOURCE_AUTO, SOURCE_LOCAL, SOURCE_CLAUDE)
 
 HOSTS_ENV: Final = machine.HOSTS
 MODELS_ENV: Final = machine.MODELS
+WINDOWS_ENV: Final = machine.WINDOWS
 CLAUDE_EXE_ENV: Final = machine.CLAUDE_EXE
 DEFAULT_HOSTS: Final = ("localhost",)
 DEFAULT_MODELS: Final = ("qwen3.8:27b", "qwen4:35b-a3b", "gpt-oss:120b")
@@ -86,10 +87,31 @@ class LlmSettings:
     local_model: str
     claude_model: str
     claude_timeout_ms: int
+    #: The context window a model is held with, by (host name, model); such a model is asked to stay.
+    windows: dict[tuple[str, str], int] = field(default_factory=dict)
 
 
 def _split(text: str) -> tuple[str, ...]:
     return tuple(part.strip() for part in text.split(",") if part.strip())
+
+
+def windows_from(text: str) -> dict[tuple[str, str], int]:
+    """The ``host=model=tokens`` entries of *text*, by (host name without port, model).
+
+    Raises:
+        SettingsError: on an entry of another shape.
+    """
+    windows: dict[tuple[str, str], int] = {}
+    for entry in _split(text):
+        parts = [part.strip() for part in entry.split("=")]
+        if len(parts) != 3 or not all(parts) or not parts[2].isdecimal() or int(parts[2]) == 0:
+            raise machine.SettingsError(f"{WINDOWS_ENV}: expected host=model=tokens, got {entry!r}")
+        windows[(_host_name(parts[0]), parts[1])] = int(parts[2])
+    return windows
+
+
+def _host_name(host: str) -> str:
+    return host.rsplit(":", 1)[0]
 
 
 def settings_from(
@@ -102,7 +124,8 @@ def settings_from(
     """The settings of a run: the arguments, then the environment and the settings file, then the defaults."""
     hosts = _split(local_hosts) or _split(machine.value(HOSTS_ENV)) or DEFAULT_HOSTS
     models = _split(machine.value(MODELS_ENV)) or DEFAULT_MODELS
-    return LlmSettings(source, hosts, models, local_model, claude_model, claude_timeout_ms)
+    windows = windows_from(machine.value(WINDOWS_ENV))
+    return LlmSettings(source, hosts, models, local_model, claude_model, claude_timeout_ms, windows)
 
 
 def strip_reasoning(text: str) -> str:
@@ -220,6 +243,12 @@ def _resident_candidates(base: str, listing: dict[str, object], now: datetime) -
     return candidates
 
 
+def _as_held(host: str, candidate: Candidate, settings: LlmSettings) -> Candidate:
+    """*candidate* asked for with the window set for it, and to stay; unchanged when none is set."""
+    window = settings.windows.get((_host_name(host), candidate.model))
+    return candidate if window is None else replace(candidate, keep_alive=KEEP_ALIVE_INDEFINITE, context_tokens=window)
+
+
 def models_for(host: str, models: tuple[str, ...]) -> tuple[str, ...]:
     """The models to ask *host* for: the plain entries of *models*, and those written ``host=model`` for it."""
     chosen = []
@@ -247,13 +276,13 @@ def local_candidates(settings: LlmSettings, report: Callable[[str], None]) -> li
             report(f"  {host}: not reachable ({exc})")
             continue
         wanted = (settings.local_model,) if settings.local_model else models_for(host, settings.models)
-        held = [c for w in wanted for c in loaded if _same_model(c.model, w)]
+        held = [_as_held(host, c, settings) for w in wanted for c in loaded if _same_model(c.model, w)]
         resident += held
         match = None
         if not held:
             match = next((n for w in wanted for n in installed if _same_model(n, w)), None)
             if match is not None:
-                to_load.append(Candidate(base, match, timeout_s=LOAD_TIMEOUT_S))
+                to_load.append(_as_held(host, Candidate(base, match, timeout_s=LOAD_TIMEOUT_S), settings))
         in_memory = ", ".join(c.model for c in held) or "none"
         report(f"  {host}: in memory {in_memory}" + (f"; to load {match}" if match else ""))
     return resident + to_load

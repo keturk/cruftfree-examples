@@ -42,6 +42,7 @@ name overrides the file, and a command-line argument overrides both.
 |---|---|
 | `CRUFTFREE_LOCAL_LLM_HOSTS` | Where to look for Ollama: comma separated `host` or `host:port`. Also added to the text that may never be published. |
 | `CRUFTFREE_LOCAL_LLM_MODELS` | Models to ask, in order of preference: `model` for every host, `host=model` for one. No others are used. |
+| `CRUFTFREE_LOCAL_LLM_WINDOWS` | The context window a model is held with, as `host=model=tokens`. Its requests carry that window and ask for it to stay loaded. |
 | `CRUFTFREE_CLAUDE_EXE` | Full path of the Claude Code executable, when it is not found on `PATH`. |
 | `CRUFTFREE_EXAMPLES_BLOCKED_TEXT` | More text that must never be published (project or host names). |
 
