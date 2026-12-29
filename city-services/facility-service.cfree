@@ -57,10 +57,7 @@ service cityservices.FacilityService('config/facility-service.ccfg') : version('
 
     fn pinOf(facilityDb.Facility facility) -> FacilityPin {
         return FacilityPin {
-            id: facility.id,
-            name: facility.name,
-            type: facility.type,
-            address: facility.address,
+            ...facility,
             point: GeoPoint { latitude: facility.latitude, longitude: facility.longitude }
         };
     }

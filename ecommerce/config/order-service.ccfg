@@ -182,11 +182,6 @@
     alias resource = "prod";
 
     replicas = 2;
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile aws as "aws" extends base {
@@ -235,11 +230,8 @@
       engine = "sqs";
       flavor = "sqs";
       region = "us-east-1";
-    }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
+      // Six times the 300 s a consumer may run: a message is not redelivered while it is being handled.
+      visibilityTimeout = 1800;
     }
   }
 
@@ -290,11 +282,6 @@
       flavor = "service-bus";
       sku = "Premium";
       capacity = 1;
-    }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
     }
   }
 

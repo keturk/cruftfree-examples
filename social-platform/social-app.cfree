@@ -40,7 +40,7 @@ app social.Social('config/social-app.ccfg') : version('2.0.0') {
                     nav;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
                         }
@@ -412,7 +412,11 @@ app social.Social('config/social-app.ccfg') : version('2.0.0') {
         }
 
         fn readAll() {
-            NoticeService.NoticeAPI.post.markAllRead({ upTo: notices.first.createdAt });
+            let newest = notices.first;
+            if (newest == null) {
+                return;
+            }
+            NoticeService.NoticeAPI.post.markAllRead({ upTo: newest.createdAt });
             notices.refresh();
             counts.refresh();
         }

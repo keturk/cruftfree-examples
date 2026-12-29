@@ -153,14 +153,7 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
 
     fn pinOf(routeDb.Stop stop) -> StopPin {
         return StopPin {
-            id: stop.id,
-            sequence: stop.sequence,
-            recipientName: stop.recipientName,
-            address: stop.address,
-            city: stop.city,
-            trackingNumber: stop.trackingNumber,
-            weightKg: stop.weightKg,
-            status: stop.status,
+            ...stop,
             point: GeoPoint { latitude: stop.latitude, longitude: stop.longitude }
         };
     }

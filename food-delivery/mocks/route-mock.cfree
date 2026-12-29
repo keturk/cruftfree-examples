@@ -45,7 +45,7 @@ service fooddelivery.RouteMock('config/mocks/route-mock.ccfg')
 
     const KM_PER_DEGREE = 111.0;
     const ROAD_FACTOR = 1.3;
-    const MINUTES_PER_KM = 2.5;
+    const Float MINUTES_PER_KM = 2.5;
 
     /// The distance by road, near enough for a city: degrees to kilometres, then a factor for turns.
     fn roadKm(PlanRouteRequest request) -> Float {

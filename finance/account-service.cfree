@@ -125,9 +125,7 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
     fn runCheck(RegisterRequest request) -> Check {
         try {
             return KycProvider.KycAPI.post.createCheck(CreateCheckRequest {
-                fullName: request.fullName,
-                dateOfBirth: request.dateOfBirth,
-                documentNumber: request.documentNumber
+                ...request
             });
         } catch (Exception e) {
             Log.warn("The identity check could not be reached", { fullName: "withheld" });
@@ -167,7 +165,7 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
                 kycCheckId: check.id,
                 kycReason: check.reason
             });
-            return Profile { registered: true, fullName: created.fullName, kycStatus: created.kycStatus, kycReason: created.kycReason };
+            return Profile { ...created, registered: true };
         }
 
         @path('/accounts')

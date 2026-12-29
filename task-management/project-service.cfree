@@ -168,11 +168,7 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
 
     fn cardOf(projectDb.Project project, ProjectRole role) -> ProjectCard {
         return ProjectCard {
-            id: project.id,
-            name: project.name,
-            code: project.code,
-            summary: project.summary,
-            state: project.state,
+            ...project,
             myRole: role,
             people: projectDb.Member.where(projectId: project.id).count(),
             milestonesOpen: projectDb.Milestone.where(projectId: project.id, isDone: false).count()

@@ -55,11 +55,9 @@ service blog.MailMock('config/mocks/mail-mock.ccfg')
 
     fn toMail(SentMail sent) -> Mail {
         return Mail {
+            ...sent,
             id: sent.messageId,
-            to: sent.recipient,
-            subject: sent.subject,
-            status: sent.status,
-            createdAt: sent.createdAt
+            to: sent.recipient
         };
     }
 

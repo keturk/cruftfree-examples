@@ -168,11 +168,6 @@
     alias resource = "prod";
 
     replicas = 2;
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile aws as "aws" extends base {
@@ -210,11 +205,6 @@
       port = 6379;
       nodeType = "cache.t3.small";
     }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile azure as "azure" extends base {
@@ -247,11 +237,6 @@
       engine = "redis";
       flavor = "cache-for-redis";
       sku = "Balanced_B0";
-    }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
     }
   }
 

@@ -244,10 +244,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
     fn sendToPharmacy(recordDb.Prescription prescription, String key) {
         try {
             let PharmacyTicket ticket = PharmacyProvider.PharmacyAPI.post.sendPrescription(SendPrescriptionRequest {
-                patientName: prescription.patientName,
-                drugName: prescription.drugName,
-                directions: prescription.directions,
-                quantity: prescription.quantity,
+                ...prescription,
                 idempotencyKey: key
             });
             prescription.ticketId = ticket.id;

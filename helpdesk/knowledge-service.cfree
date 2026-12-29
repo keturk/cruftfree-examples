@@ -45,7 +45,7 @@ service helpdesk.KnowledgeService('config/knowledge-service.ccfg') : version('1.
     }
 
     fn cardOf(knowledgeDb.Article article) -> ArticleCard {
-        return ArticleCard { id: article.id, title: article.title, summary: article.summary, topic: article.topic };
+        return ArticleCard { ...article };
     }
 
     fn cardsOf(Array<knowledgeDb.Article> articles) -> Array<ArticleCard> {
@@ -81,10 +81,8 @@ service helpdesk.KnowledgeService('config/knowledge-service.ccfg') : version('1.
         get article(UUID id) : auth(public) -> ArticlePage {
             let knowledgeDb.Article found = publishedArticle(id);
             return ArticlePage {
-                article: cardOf(found),
-                body: found.body,
-                helpful: found.helpful,
-                updatedAt: found.updatedAt
+                ...found,
+                article: cardOf(found)
             };
         }
 

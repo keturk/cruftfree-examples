@@ -130,12 +130,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
 
     fn cardOf(peopleDb.Profile profile) -> ProfileCard {
         return ProfileCard {
-            handle: profile.handle,
-            displayName: profile.displayName,
-            bio: profile.bio,
-            followers: profile.followers,
-            following: profile.following,
-            isSuspended: profile.isSuspended
+            ...profile
         };
     }
 

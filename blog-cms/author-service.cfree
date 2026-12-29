@@ -78,11 +78,7 @@ service blog.AuthorService('config/author-service.ccfg') : version('2.0.0'), des
 
     fn toCard(authorDb.Author author) -> AuthorCard {
         return AuthorCard {
-            id: author.id,
-            userId: author.userId,
-            displayName: author.displayName,
-            bio: author.bio,
-            avatarUrl: author.avatarUrl
+            ...author
         };
     }
 

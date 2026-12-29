@@ -10,6 +10,12 @@ app ecommerce.ProviderDesk('config/desk-app.ccfg') : version('2.0.0') {
 
     theme extends Brand { }
 
+    // The sign-in page is shared with the other apps, so it shows the same mark.
+    assets {
+        image logo = 'assets/logo.svg';
+        icon app = 'assets/icon.png';
+    }
+
     fn loseParcel(UUID id) {
         if (Ui.confirm(Msg.confirmLose)) {
             CarrierMock.CarrierDeskAPI.post.lose(id: id);
@@ -33,7 +39,7 @@ app ecommerce.ProviderDesk('config/desk-app.ccfg') : version('2.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
                         }

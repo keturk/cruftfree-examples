@@ -153,16 +153,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
 
     fn cardOf(listingDb.Listing listing) -> ListingCard {
         return ListingCard {
-            id: listing.id,
-            title: listing.title,
-            neighbourhoodName: listing.neighbourhoodName,
-            city: listing.city,
-            kind: listing.kind,
-            price: listing.price,
-            bedrooms: listing.bedrooms,
-            bathrooms: listing.bathrooms,
-            areaSqm: listing.areaSqm,
-            status: listing.status
+            ...listing
         };
     }
 
@@ -300,11 +291,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         get facts(UUID id) : auth(service, providers: [machine]) -> ListingFacts {
             let Listing listing = Listing.findOrFail(id);
             return ListingFacts {
-                title: listing.title,
-                status: listing.status,
-                price: listing.price,
-                agentName: listing.agentName,
-                agentEmail: listing.agentEmail
+                ...listing
             };
         }
 

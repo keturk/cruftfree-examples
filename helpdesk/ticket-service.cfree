@@ -170,18 +170,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
 
     fn cardOf(ticketDb.Ticket ticket) -> TicketCard {
         return TicketCard {
-            id: ticket.id,
-            number: ticket.number,
-            subject: ticket.subject,
-            topic: ticket.topic,
-            priority: ticket.priority,
-            status: ticket.status,
-            customerName: ticket.customerName,
-            assigneeName: ticket.assigneeName,
-            respondBy: ticket.respondBy,
-            createdAt: ticket.createdAt,
-            breached: ticket.breached,
-            satisfaction: ticket.satisfaction
+            ...ticket
         };
     }
 
@@ -237,10 +226,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let Array<CustomerMessage> messages = [];
             for message in said {
                 messages.push(CustomerMessage {
-                    authorName: message.authorName,
-                    fromCustomer: message.fromCustomer,
-                    body: message.body,
-                    createdAt: message.createdAt
+                    ...message
                 });
             }
             return CustomerThread { ticket: cardOf(ticket), messages: messages };
@@ -343,11 +329,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let Array<AgentMessage> messages = [];
             for message in said {
                 messages.push(AgentMessage {
-                    authorName: message.authorName,
-                    fromCustomer: message.fromCustomer,
-                    internal: message.internal,
-                    body: message.body,
-                    createdAt: message.createdAt
+                    ...message
                 });
             }
             return AgentThread {

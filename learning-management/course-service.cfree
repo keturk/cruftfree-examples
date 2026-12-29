@@ -151,7 +151,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
     }
 
     fn outlineOf(courseDb.Lesson lesson) -> LessonOutline {
-        return LessonOutline { id: lesson.id, position: lesson.position, title: lesson.title, minutes: lesson.minutes };
+        return LessonOutline { ...lesson };
     }
 
     // Open to anyone: the catalog and each course's syllabus.
@@ -169,13 +169,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
             }
             let Array<Lesson> lessons = Lesson.where(courseId: id).orderBy(position: asc).limit(200).all();
             return CoursePage {
-                id: course.id,
-                title: course.title,
-                summary: course.summary,
-                instructorName: course.instructorName,
-                level: course.level,
-                price: course.price,
-                totalMinutes: course.totalMinutes,
+                ...course,
                 lessons: lessons.map(l => outlineOf(l))
             };
         }
@@ -187,16 +181,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         get lessonById(UUID id) : auth(required, providers: [identity]) -> LessonView {
             let Lesson lesson = Lesson.findOrFail(id);
             return LessonView {
-                id: lesson.id,
-                courseId: lesson.courseId,
-                position: lesson.position,
-                title: lesson.title,
-                minutes: lesson.minutes,
-                body: lesson.body,
-                question: lesson.question,
-                optionA: lesson.optionA,
-                optionB: lesson.optionB,
-                optionC: lesson.optionC
+                ...lesson
             };
         }
     }
@@ -272,7 +257,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
             if (course.status != CourseStatus.Published) {
                 throw NotPublishedError();
             }
-            return CourseCard { id: course.id, title: course.title, price: course.price, lessonCount: course.lessonCount };
+            return CourseCard { ...course };
         }
 
         @path('/outlines/:courseId')

@@ -41,7 +41,7 @@ app helpdesk.Console('config/console-app.ccfg') : version('1.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
@@ -109,7 +109,7 @@ app helpdesk.Console('config/console-app.ccfg') : version('1.0.0') {
                         badge(Msg.late) : tone(danger);
                     }
                 }
-                text(item.assigneeName ?? Msg.nobody);
+                text(item.assigneeName ?? Msg.nobody.text);
                 link(Msg.openThread, TicketPage, id: item.id);
             }
         }
@@ -189,7 +189,7 @@ app helpdesk.Console('config/console-app.ccfg') : version('1.0.0') {
             grid : style(statRow) {
                 stat(Msg.statCustomer, thread.ticket.customerName) : icon(person);
                 stat(Msg.statEmail, thread.customerEmail) : icon(mail);
-                stat(Msg.statWith, thread.ticket.assigneeName ?? Msg.nobody) : icon(support_agent);
+                stat(Msg.statWith, thread.ticket.assigneeName ?? Msg.nobody.text) : icon(support_agent);
                 stat(Msg.statDue, Fmt.relative(thread.ticket.respondBy)) : icon(alarm);
             }
             card {

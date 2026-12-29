@@ -78,7 +78,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                     // Anyone can browse, so the top bar has a visitor with no session to serve as well.
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.muteNotices) : onClick(toggleMute()), checked(noticesMuted);
@@ -270,7 +270,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
                     emptyState(Msg.noReviews) : icon(rate_review);
                 }
                 list(data: page.reviews) {
-                    heading(item.title ?? Msg.untitledReview);
+                    heading(item.title ?? Msg.untitledReview.text);
                     text(Msg.reviewBy(name: item.authorName, stars: Fmt.number(item.rating), when: Fmt.relative(item.createdAt)));
                     when (item.body != null) {
                         text(item.body);

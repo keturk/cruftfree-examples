@@ -185,11 +185,6 @@
     alias resource = "prod";
 
     replicas = 2;
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile aws as "aws" extends base {
@@ -243,11 +238,6 @@
       instanceCount = 2;
       engineVersion = "5.0.0";
     }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile azure as "azure" extends base {
@@ -296,11 +286,6 @@
       database = "product_reviews";
       // Reviews are read per product, so the product id is the shard key.
       partitionKey = "productId";
-    }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
     }
   }
 

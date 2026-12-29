@@ -53,10 +53,8 @@ service blog.ModerationMock('config/mocks/moderation-mock.ccfg')
 
     fn toResult(ModerationCheck check) -> CheckResult {
         return CheckResult {
-            id: check.checkId,
-            reference: check.reference,
-            verdict: check.verdict,
-            reason: check.reason
+            ...check,
+            id: check.checkId
         };
     }
 

@@ -14,6 +14,7 @@ app fooddelivery.Kitchen('config/kitchen-app.ccfg') : version('2.0.0') {
     theme extends Brand { }
 
     assets {
+        icon app = 'assets/icon.png';
         font bodyRegular = 'assets/fonts/inter-400.woff2' : family('Inter'), weight(400), preload;
         font headingBold = 'assets/fonts/inter-700.woff2' : family('Inter'), weight(700);
     }
@@ -47,7 +48,7 @@ app fooddelivery.Kitchen('config/kitchen-app.ccfg') : version('2.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());

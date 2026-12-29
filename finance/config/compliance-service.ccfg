@@ -147,6 +147,8 @@ config service finance.ComplianceService {
       engine = "sqs";
       flavor = "sqs";
       region = "us-east-1";
+      // Six times the 300 s a consumer may run: a message is not redelivered while it is being handled.
+      visibilityTimeout = 1800;
     }
   }
 

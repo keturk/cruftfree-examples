@@ -60,6 +60,8 @@ config strings ecommerce.Site locale "tr-TR" {
     framework.month = "Ay";
     framework.week = "Hafta";
     framework.day = "Gün";
+    framework.tableColumns = "Sütunlar";
+    framework.drawFailed = "Sayfanın bu bölümü gösterilemedi.";
     framework.navigation = "Gezinme";
     framework.collapseNavigation = "Gezinmeyi daralt";
     framework.expandNavigation = "Gezinmeyi genişlet";

@@ -31,7 +31,7 @@ app iot.Technician('config/technician-app.ccfg') : version('2.0.0') {
                     nav;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
                         }

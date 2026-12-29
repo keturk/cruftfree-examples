@@ -31,7 +31,7 @@ app helpdesk.HelpCentre('config/help-app.ccfg') : version('1.0.0') {
                     // A visitor reads the help centre with no session, so the bar serves both.
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());

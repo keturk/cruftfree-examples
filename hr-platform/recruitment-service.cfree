@@ -123,9 +123,8 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
 
     fn receiptOf(recruitDb.JobApplication application) -> ApplicationReceipt {
         return ApplicationReceipt {
-            reference: application.reference,
-            postingTitle: application.postingTitle,
-            status: application.status
+            ...application,
+            reference: application.reference
         };
     }
 

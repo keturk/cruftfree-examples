@@ -195,7 +195,7 @@ service fooddelivery.RestaurantService('config/restaurant-service.ccfg') : versi
 
     test("a new dish is available") {
         let Restaurant restaurant = restaurantDb.Restaurant.create({
-            name: "Lemongrass",
+            name: "Saffron Table",
             cuisine: Cuisine.Thai,
             address: "4 Market Row",
             latitude: 45.51,

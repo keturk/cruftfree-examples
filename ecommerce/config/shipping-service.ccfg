@@ -188,11 +188,6 @@
     alias resource = "prod";
 
     replicas = 2;
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile aws as "aws" extends base {
@@ -237,11 +232,6 @@
       replicationFactor = 3;
       retention = "7d";
     }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
-    }
   }
 
   profile azure as "azure" extends base {
@@ -282,11 +272,6 @@
       partitions = 3;
       replicationFactor = 3;
       retention = "7d";
-    }
-    strategy {
-      rolling {
-        maxUnavailable = "25%";
-      }
     }
   }
 

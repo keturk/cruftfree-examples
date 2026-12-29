@@ -86,11 +86,8 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
 
     fn answerOf(insurerDb.ReceivedClaim claim) -> ClaimAnswer {
         return ClaimAnswer {
-            id: claim.claimNumber,
-            decision: claim.decision,
-            insurerPays: claim.insurerPays,
-            patientOwes: claim.patientOwes,
-            reason: claim.reason
+            ...claim,
+            id: claim.claimNumber
         };
     }
 

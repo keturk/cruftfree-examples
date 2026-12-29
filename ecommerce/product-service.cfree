@@ -275,18 +275,10 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
     fn cardOf(productDb.Product product) -> ProductCard {
         let Category category = productDb.Category.findOrFail(product.categoryId);
         return ProductCard {
-            id: product.id,
-            name: product.name,
-            description: product.description,
-            price: product.price,
-            compareAtPrice: product.compareAtPrice,
-            discountPercent: product.discountPercent,
+            ...product,
             inStock: product.isAvailable,
-            inventory: product.inventory,
-            categoryId: product.categoryId,
             categoryName: category.name,
-            art: category.art,
-            tags: product.tags
+            art: category.art
         };
     }
 
@@ -306,10 +298,8 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             let Array<CategoryCard> cards = [];
             for category in productDb.Category.orderBy(name: asc).all() {
                 cards.push(CategoryCard {
-                    id: category.id,
-                    name: category.name,
+                    ...category,
                     description: category.description ?? "",
-                    art: category.art,
                     products: productDb.Product.where(categoryId: category.id, status: ProductStatus.Active).count()
                 });
             }
@@ -379,11 +369,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             for review in found {
                 total = total + review.rating;
                 cards.push(ReviewCard {
-                    authorName: review.authorName,
-                    rating: review.rating,
-                    title: review.title,
-                    body: review.body,
-                    createdAt: review.createdAt
+                    ...review
                 });
             }
             return ReviewPage {
@@ -411,10 +397,8 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
                 createdAt: now
             });
             return ReviewCard {
+                ...request,
                 authorName: authorName,
-                rating: request.rating,
-                title: request.title,
-                body: request.body,
                 createdAt: now
             };
         }

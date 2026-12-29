@@ -328,25 +328,12 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
         let Array<OrderLineView> lines = [];
         for item in orderDb.OrderItem.where(orderId: order.id).orderBy(productName: asc).all() {
             lines.push(OrderLineView {
-                productName: item.productName,
-                quantity: item.quantity,
-                unitPrice: item.unitPrice,
-                total: item.total
+                ...item
             });
         }
         return OrderView {
-            id: order.id,
-            orderNumber: order.orderNumber,
-            status: order.status,
+            ...order,
             placedAt: order.createdAt,
-            subtotal: order.subtotal,
-            tax: order.tax,
-            shippingCost: order.shippingCost,
-            total: order.total,
-            shippingAddress: order.shippingAddress,
-            cancellationReason: order.cancellationReason,
-            canCancel: order.canCancel,
-            customerName: order.customerName,
             customerEmail: order.customerEmail.toString(),
             lines: lines
         };

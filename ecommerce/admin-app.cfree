@@ -13,6 +13,7 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
 
     // The console also ships as a phone and tablet app for staff on the floor, under the shop's icon.
     assets {
+        image logo = 'assets/logo.svg';
         icon app = 'assets/icon.png';
         splash app = 'assets/splash.png';
     }
@@ -50,7 +51,7 @@ app ecommerce.Admin('config/admin-app.ccfg') : version('2.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());

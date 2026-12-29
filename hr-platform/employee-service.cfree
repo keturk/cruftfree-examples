@@ -346,11 +346,11 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
     test("a new employee starts with a full vacation balance") {
         let employeeDb.Employee created = employeeDb.Employee.create({
             employeeNumber: "AB-000001",
-            fullName: "Ana Ferreira",
+            fullName: "Leila Marsh",
             jobTitle: "Engineer",
             department: Department.Engineering,
-            workEmail: "ana@alderbrook.example",
-            hiredOn: "2024-01-15"
+            workEmail: "leila@alderbrook.example",
+            hiredOn: Date.parse("2024-01-15")
         });
         assert created.vacationDaysLeft == 25;
         assert created.status == EmployeeStatus.Active;

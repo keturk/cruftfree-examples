@@ -66,8 +66,8 @@ service finance.SanctionsMock('config/mocks/sanctions-mock.ccfg')
     }
 
     test("a listed name is found whatever its case") {
-        sanctionsDb.ListedName.create({ name: "Ivor Blackwood", displayName: "Ivor Blackwood" });
-        let ListedName? found = sanctionsDb.ListedName.where(name: "ivor blackwood").first();
+        sanctionsDb.ListedName.create({ name: "Hollis Crane", displayName: "Hollis Crane" });
+        let ListedName? found = sanctionsDb.ListedName.where(name: "hollis crane").first();
         assert found != null;
     }
 }

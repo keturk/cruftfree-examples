@@ -224,12 +224,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
 
     fn roomTypeCardOf(stayDb.RoomType type) -> RoomTypeCard {
         return RoomTypeCard {
-            id: type.id,
-            name: type.name,
-            summary: type.summary,
-            description: type.description,
-            sleeps: type.sleeps,
-            nightlyRate: type.nightlyRate
+            ...type
         };
     }
 
@@ -242,17 +237,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
 
     fn cardOf(stayDb.Stay stay) -> StayCard {
         return StayCard {
-            id: stay.id,
-            code: stay.code,
-            roomTypeName: stay.roomTypeName,
-            roomNumber: stay.roomNumber,
-            guestName: stay.guestName,
-            arrival: stay.arrival,
-            departure: stay.departure,
-            nights: stay.nights,
-            guests: stay.guests,
-            total: stay.total,
-            status: stay.status,
+            ...stay,
             holdEnds: stay.holdUntil ?? stay.createdAt,
             canCancel: canCancel(stay)
         };
@@ -361,11 +346,8 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 let Int left = leftFor(type, request.arrival, request.departure);
                 if (left > 0) {
                     offers.push(Offer {
+                        ...type,
                         roomTypeId: type.id,
-                        name: type.name,
-                        summary: type.summary,
-                        sleeps: type.sleeps,
-                        nightlyRate: type.nightlyRate,
                         nights: nights,
                         total: type.nightlyRate.multiply(nights),
                         left: left
@@ -546,7 +528,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let Array<RoomCard> free = [];
             for room in rooms {
                 if (stayDb.Stay.where(roomNumber: room.number, status: StayStatus.CheckedIn).count() == 0) {
-                    free.push(RoomCard { id: room.id, number: room.number, roomTypeName: room.roomTypeName, floor: room.floor, condition: room.condition });
+                    free.push(RoomCard { ...room });
                 }
             }
             return free;
@@ -614,10 +596,10 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
 
         @path('/rooms')
         get rooms() : auth(required, providers: [identity], roles: [frontDesk]) -> Array<RoomCard> {
-            let Array<stayDb.Room> rows = stayDb.Room.all().orderBy(number: asc);
+            let Array<stayDb.Room> rows = stayDb.Room.orderBy(number: asc).all();
             let Array<RoomCard> cards = [];
             for room in rows {
-                cards.push(RoomCard { id: room.id, number: room.number, roomTypeName: room.roomTypeName, floor: room.floor, condition: room.condition });
+                cards.push(RoomCard { ...room });
             }
             return cards;
         }
@@ -627,7 +609,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let stayDb.Room room = stayDb.Room.findOrFail(id);
             room.condition = request.condition;
             room.save();
-            return RoomCard { id: room.id, number: room.number, roomTypeName: room.roomTypeName, floor: room.floor, condition: room.condition };
+            return RoomCard { ...room };
         }
     }
 

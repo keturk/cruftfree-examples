@@ -12,6 +12,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
     theme extends Brand { }
 
     assets {
+        icon app = 'assets/icon.png';
         font bodyRegular = 'assets/fonts/inter-400.woff2' : family('Inter'), weight(400), preload;
         font headingSemibold = 'assets/fonts/inter-600.woff2' : family('Inter'), weight(600);
     }
@@ -42,7 +43,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
@@ -96,7 +97,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
                 list(data: departures) : onClick(Nav.to(StayDetail, id: item.id)) {
                     heading(item.guestName);
                     row {
-                        text(item.roomNumber ?? Msg.noRoom);
+                        text(item.roomNumber ?? Msg.noRoom.text);
                         text(item.roomTypeName);
                         text(Fmt.money(item.total, "USD"));
                     }
@@ -186,7 +187,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
             }
             grid : style(statRow) {
                 stat(Msg.statRoomType, detail.stay.roomTypeName) : icon(king_bed);
-                stat(Msg.statRoom, detail.stay.roomNumber ?? Msg.noRoom) : icon(door_front);
+                stat(Msg.statRoom, detail.stay.roomNumber ?? Msg.noRoom.text) : icon(door_front);
                 stat(Msg.statEmail, detail.guestEmail) : icon(mail);
                 stat(Msg.statTotal, Fmt.money(detail.stay.total, "USD")) : icon(payments);
             }

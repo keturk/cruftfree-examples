@@ -24,7 +24,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
     }
 
     /// How many degrees an open door adds.
-    const DOOR_OPEN_EFFECT = 9.0;
+    const Float DOOR_OPEN_EFFECT = 9.0;
 
     rdbms fleetDb {
 

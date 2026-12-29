@@ -130,12 +130,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
 
     fn cardOf(deviceDb.Device device) -> DeviceCard {
         return DeviceCard {
-            id: device.id,
-            serialNumber: device.serialNumber,
-            name: device.name,
-            siteName: device.siteName,
-            minTemperature: device.minTemperature,
-            maxTemperature: device.maxTemperature
+            ...device
         };
     }
 

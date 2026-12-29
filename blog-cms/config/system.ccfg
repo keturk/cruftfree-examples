@@ -58,8 +58,9 @@ config system blog.System {
     alias resource = "compose";
 
     deployment {
-      runtime = "docker-compose";
-      provider = "local";
+      platform = "docker";
+      hosting = "local";
+      identity = "selfHosted";
     }
     platforms {
       docker {
@@ -177,8 +178,9 @@ config system blog.System {
     alias resource = "azure";
 
     deployment {
-      runtime = "azure-app-service-container";
-      provider = "azure";
+      platform = "azure";
+      hosting = "managed";
+      identity = "native";
     }
     gateway {
       type = "managed";
@@ -253,14 +255,13 @@ config system blog.System {
     region = "eastus";
     platforms {
       azure {
+        delivery = "container";
         // eastus cannot host an Azure Static Web App, so the web bundles (web.domain) are hosted from
         // eastus2; the static sites are served globally, so their region need not match the backend's.
         staticWebAppLocation = "eastus2";
         appServicePlanSku = "P1v3";
         appServicePlanCapacity = 1;
-        pythonVersion = "3.12";
-        servicebusMessageTtl = "P14D";
-        servicebusMaxDeliveryCount = 10;
+        pythonVersion = "3.13";
         diagnostics {
           retentionDays = 30;
         }

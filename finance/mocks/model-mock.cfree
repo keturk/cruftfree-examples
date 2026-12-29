@@ -79,9 +79,9 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
         post messages(JSON request) : auth(public) -> JSON {
             let Array<JSON> turns = JSON.get(request, "messages");
             let Array<JSON> opening = JSON.get(turns[0], "content");
-            let String alertId = tagged(JSON.get(opening[opening.length - 1], "text"), "alert");
-            let Array<JSON> blocks = JSON.get(turns[turns.length - 1], "content");
-            let JSON newest = blocks[blocks.length - 1];
+            let String alertId = tagged(JSON.get(opening[^1], "text"), "alert");
+            let Array<JSON> blocks = JSON.get(turns[^1], "content");
+            let JSON newest = blocks[^1];
             if (JSON.get(newest, "type") == "tool_result") {
                 return afterATool(JSON.get(newest, "content"), alertId);
             }

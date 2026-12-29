@@ -200,11 +200,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
             let Shipment shipment = Shipment.where(trackingNumber: number).firstOrFail();
             let Array<TrackingEvent> events = TrackingEvent.where(shipmentId: shipment.id).orderBy(createdAt: desc).limit(50).all();
             return TrackingView {
-                trackingNumber: shipment.trackingNumber,
-                status: shipment.status,
-                city: shipment.city,
-                promisedBy: shipment.promisedBy,
-                deliveredAt: shipment.deliveredAt,
+                ...shipment,
                 area: GeoPoint { latitude: Math.round(shipment.latitude, 1), longitude: Math.round(shipment.longitude, 1) },
                 steps: events.map(e => TrackingStep { status: e.status, note: e.note, at: e.createdAt })
             };

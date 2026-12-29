@@ -191,6 +191,9 @@ config strings ecommerce.Storefront locale "tr-TR" {
     framework.month        = "Ay";
     framework.week         = "Hafta";
     framework.day          = "Gün";
+    framework.tableColumns = "Sütunlar";
+    framework.drawFailed   = "Sayfanın bu bölümü gösterilemedi.";
+    framework.pauseUpdates = "Güncellemeleri duraklat";
   }
   // The default locale falls back to humanized names; every other locale
   // names every page, field, enum member, action, step, empty state and error

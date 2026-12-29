@@ -86,10 +86,7 @@ service cityservices.DistrictService('config/district-service.ccfg') : version('
     fn factsOf(districtDb.District district) -> DistrictFacts {
         let Float squareMetres = district.boundary != null ? GeoShape.area(district.boundary) : 0.0;
         return DistrictFacts {
-            id: district.id,
-            name: district.name,
-            code: district.code,
-            population: district.population,
+            ...district,
             areaSquareKilometres: squareMetres / 1000000.0
         };
     }
@@ -121,8 +118,8 @@ service cityservices.DistrictService('config/district-service.ccfg') : version('
 
     test("a new district starts with no converted boundary") {
         let District district = districtDb.District.create({
-            name: "Harborside",
-            code: "HBR",
+            name: "Quarry Bank",
+            code: "QRB",
             boundaryGeoJson: "{\"type\":\"Polygon\",\"coordinates\":[[[0,0],[0,1],[1,1],[1,0],[0,0]]]}"
         });
         assert district.boundary == null;

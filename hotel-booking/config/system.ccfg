@@ -58,8 +58,9 @@ config system hotel.System {
     alias resource = "compose";
 
     deployment {
-      runtime = "docker-compose";
-      provider = "local";
+      platform = "docker";
+      hosting = "local";
+      identity = "selfHosted";
     }
     platforms {
       docker {
@@ -177,8 +178,9 @@ config system hotel.System {
     alias resource = "aws";
 
     deployment {
-      runtime = "ecs-fargate";
-      provider = "aws";
+      platform = "aws";
+      hosting = "managed";
+      identity = "native";
     }
     gateway {
       type = "managed";
@@ -251,12 +253,10 @@ config system hotel.System {
     region = "us-east-1";
     platforms {
       aws {
+        runtime = "ecsFargate";
         vpcCidr = "10.0.0.0/16";
         elasticacheNodeType = "cache.t3.small";
-        dlqMaxReceiveCount = 5;
         sqsVisibilityTimeoutSeconds = 30;
-        sqsRetentionDays = 4;
-        sqsDlqRetentionDays = 14;
         diagnostics {
           retentionDays = 30;
         }
@@ -304,7 +304,6 @@ config system hotel.System {
         }
         consumerLambdaTriggers {
           retentionDays = 14;
-          maxReceiveCount = 3;
           visibilityTimeoutMultiplier = 6;
         }
         ecsHealthCheck {

@@ -139,11 +139,8 @@ service lms.TutorService('config/tutor-service.ccfg') : version('2.0.0'), descri
     fn proposalOf(tutorDb.ApprovalRequest request) -> RefundProposal {
         let tutorDb.TutorExchange exchange = exchangeOf(request);
         return RefundProposal {
+            ...exchange,
             requestId: request.id,
-            studentName: exchange.studentName,
-            courseTitle: exchange.courseTitle,
-            paid: exchange.paid,
-            question: exchange.question,
             reason: JSON.get(JSON.parse(request.arguments), "reason"),
             requestedAt: request.requestedAt
         };

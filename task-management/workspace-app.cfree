@@ -45,7 +45,7 @@ app taskapp.Workspace('config/workspace-app.ccfg') : version('2.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());
@@ -364,7 +364,7 @@ app taskapp.Workspace('config/workspace-app.ccfg') : version('2.0.0') {
             }
             grid : style(statRow) {
                 stat(Msg.statProject, page.task.projectName) : icon(view_kanban);
-                stat(Msg.statAssignee, page.task.assigneeName ?? Msg.nobody) : icon(person);
+                stat(Msg.statAssignee, page.task.assigneeName ?? Msg.nobody.text) : icon(person);
                 stat(Msg.statBlockers, Fmt.number(page.task.openBlockers)) : icon(block);
                 when (page.task.dueAt != null) {
                     stat(Msg.statDue, Fmt.date(page.task.dueAt)) : icon(event);

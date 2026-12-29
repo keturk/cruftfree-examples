@@ -187,10 +187,8 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
             return Journey {
                 enrollment: enrollment,
                 steps: outline.map(l => LessonStep {
+                    ...l,
                     lessonId: l.id,
-                    position: l.position,
-                    title: l.title,
-                    minutes: l.minutes,
                     passed: passed.filter(p => p.lessonId == l.id).length > 0
                 })
             };

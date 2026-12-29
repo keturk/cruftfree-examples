@@ -14,6 +14,7 @@ app realestate.Console('config/console-app.ccfg') : version('2.0.0') {
     theme extends Brand { }
 
     assets {
+        icon app = 'assets/icon.png';
         font bodyRegular = 'assets/fonts/lora-400.woff2' : family('Lora'), weight(400), preload;
         font headingSemibold = 'assets/fonts/lora-600.woff2' : family('Lora'), weight(600);
     }
@@ -78,7 +79,7 @@ app realestate.Console('config/console-app.ccfg') : version('2.0.0') {
                     spacer;
                     when (Session.isAuthenticated) {
                         menu(Msg.account) {
-                            avatar(Fmt.initials(Session.claim('name'))) : trigger;
+                            avatar(Fmt.initials(Session.claim('name') ?? '')) : trigger;
                             text(Session.claim('name'));
                             divider;
                             menuItem(Msg.signOut) : onClick(Session.logout());

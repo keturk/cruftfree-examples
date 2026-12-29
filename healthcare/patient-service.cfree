@@ -94,14 +94,8 @@ service healthcare.PatientService('config/patient-service.ccfg') : version('2.0.
 
     fn cardOf(patientDb.Patient patient) -> PatientCard {
         return PatientCard {
-            id: patient.id,
-            userId: patient.userId,
-            recordNumber: patient.recordNumber,
-            fullName: patient.fullName,
-            phone: patient.phone,
-            memberId: patient.memberId,
-            coverage: patient.coverage,
-            allergies: patient.allergies
+            ...patient,
+            userId: patient.userId
         };
     }
 
