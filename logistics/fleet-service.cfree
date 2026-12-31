@@ -50,9 +50,7 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
     }
 
     struct NewVehicle {
-        String(60) name;
-        String(12) registration;
-        Float capacityKg;
+        from fleetDb.Vehicle: name, registration, capacityKg;
     }
 
     struct NewDriver {
@@ -61,9 +59,7 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
     }
 
     struct ServiceRequest {
-        UUID vehicleId;
-        String(300) workDone;
-        Money cost;
+        from fleetDb.ServiceRecord: vehicleId, workDone, cost;
     }
 
     struct FleetSummary {

@@ -66,10 +66,7 @@ service lms.TutorService('config/tutor-service.ccfg') : version('2.0.0'), descri
     /// exchange; of what the model sent, only its reason is shown.
     struct RefundProposal {
         UUID requestId;
-        String(200) studentName;
-        String(200) courseTitle;
-        Money paid;
-        String(1000) question;
+        from tutorDb.TutorExchange: studentName, courseTitle, paid, question;
         String(500) reason;
         DateTime requestedAt;
     }

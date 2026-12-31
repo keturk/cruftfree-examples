@@ -92,10 +92,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
     }
 
     struct ReadingRequest {
-        String(40) serialNumber;
-        Float temperature;
-        Float? humidity;
-        Int? batteryPercent;
+        from docdb.TelemetryReading: serialNumber, temperature, humidity, batteryPercent;
     }
 
     /// One point on a chart.

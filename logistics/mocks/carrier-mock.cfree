@@ -44,12 +44,9 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
     }
 
     struct CreateConsignmentRequest {
-        String(20) trackingNumber;
-        String(200) recipientName;
+        from carrierDb.PartnerConsignment: trackingNumber, recipientName;
         String(300) address;
-        String(100) city;
-        Float weightKg;
-        String(120) idempotencyKey;
+        from carrierDb.PartnerConsignment: city, weightKg, idempotencyKey;
     }
 
     struct Consignment {

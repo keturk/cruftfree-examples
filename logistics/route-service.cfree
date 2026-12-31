@@ -106,10 +106,9 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
     }
 
     struct NewRoute {
-        String(120) name;
-        DateTime runsOn;
+        from routeDb.DeliveryRoute: name, runsOn;
         UUID driverId;
-        UUID vehicleId;
+        from routeDb.DeliveryRoute: vehicleId;
     }
 
     struct AddStopRequest {
@@ -128,14 +127,12 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
     }
 
     struct StopPin {
-        UUID id;
-        Int sequence;
+        from routeDb.Stop: id, sequence;
         String recipientName;
         String address;
         String city;
         String trackingNumber;
-        Float weightKg;
-        StopStatus status;
+        from routeDb.Stop: weightKg, status;
         GeoPoint point;
     }
 

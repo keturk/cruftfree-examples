@@ -151,11 +151,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         UUID listingId;
     }
 
-    fn cardOf(listingDb.Listing listing) -> ListingCard {
-        return ListingCard {
-            ...listing
-        };
-    }
+    fn cardOf(listingDb.Listing listing) -> ListingCard => ListingCard { ...listing };
 
     fn pageOf(listingDb.Listing listing) -> ListingPage {
         let Array<listingDb.PriceChange> changes = listingDb.PriceChange.where(listingId: listing.id).orderBy(createdAt: desc).limit(20).all();
@@ -170,9 +166,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
 
     fn ownListing(UUID id) -> listingDb.Listing {
         let listingDb.Listing listing = listingDb.Listing.findOrFail(id);
-        if (listing.agentEmail.toString() != Auth.identity.email.toString()) {
-            throw NotYourListingError();
-        }
+        ensure listing.agentEmail.toString() == Auth.identity.email.toString() : NotYourListingError();
         return listing;
     }
 
@@ -199,9 +193,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/home/:id')
         get home(UUID id) : auth(public) -> ListingPage {
             let Listing listing = Listing.findOrFail(id);
-            if (listing.status == ListingStatus.Draft || listing.status == ListingStatus.Withdrawn) {
-                throw NotPublicError();
-            }
+            ensure listing.status != ListingStatus.Draft && listing.status != ListingStatus.Withdrawn : NotPublicError();
             return pageOf(listing);
         }
     }
@@ -233,15 +225,8 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
             return Listing.create({
                 title: request.title,
                 neighbourhoodName: place.name,
-                city: place.city,
-                latitude: place.latitude,
-                longitude: place.longitude,
-                kind: request.kind,
-                price: request.price,
-                bedrooms: request.bedrooms,
-                bathrooms: request.bathrooms,
-                areaSqm: request.areaSqm,
-                summary: request.summary,
+                ...place { city, latitude, longitude },
+                ...request { kind, price, bedrooms, bathrooms, areaSqm, summary },
                 agentName: (Auth.identity.fullName ?? Auth.identity.email).toString(),
                 agentEmail: Auth.identity.email
             });
@@ -250,9 +235,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/publish/:id')
         post publish(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Listing {
             let Listing listing = ownListing(id);
-            if (listing.status != ListingStatus.Draft && listing.status != ListingStatus.Withdrawn) {
-                throw WrongStepError();
-            }
+            ensure listing.status == ListingStatus.Draft || listing.status == ListingStatus.Withdrawn : WrongStepError();
             listing.status = ListingStatus.Active;
             listing.publishedAt = DateTime.now();
             listing.save();
@@ -262,9 +245,7 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/withdraw/:id')
         post withdraw(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Listing {
             let Listing listing = ownListing(id);
-            if (listing.status != ListingStatus.Active) {
-                throw WrongStepError();
-            }
+            ensure listing.status == ListingStatus.Active : WrongStepError();
             listing.status = ListingStatus.Withdrawn;
             listing.save();
             return listing;
@@ -273,13 +254,11 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/price')
         post changePrice(NewPrice request) : auth(required, providers: [identity], roles: [agent]) -> Listing {
             let Listing listing = ownListing(request.listingId);
-            if (listing.price == request.price) {
-                throw SamePriceError();
-            }
+            ensure listing.price != request.price : SamePriceError();
             let Money oldPrice = listing.price;
             listing.price = request.price;
             listing.save();
-            PriceChange.create({ listingId: listing.id, oldPrice: oldPrice, newPrice: request.price });
+            PriceChange.create({ listingId: listing.id, oldPrice, newPrice: request.price });
             dispatch ListingPriceChanged(listing.id, listing.title, oldPrice, request.price);
             return listing;
         }

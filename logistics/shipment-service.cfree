@@ -77,22 +77,17 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
     }
 
     struct BookRequest {
-        String(200) shipperName;
-        String(200) recipientName;
+        from shipmentDb.Shipment: shipperName, recipientName;
         Phone recipientPhone;
-        String(300) recipientAddress;
-        String(100) city;
-        Float weightKg;
-        DateTime promisedBy;
+        from shipmentDb.Shipment: recipientAddress, city, weightKg, promisedBy;
     }
 
     /// What anyone holding a tracking number may see: where it has got to, and nothing about who it is for.
     struct TrackingView {
         String trackingNumber;
-        ShipmentStatus status;
+        from shipmentDb.Shipment: status;
         String city;
-        DateTime promisedBy;
-        DateTime? deliveredAt;
+        from shipmentDb.Shipment: promisedBy, deliveredAt;
         GeoPoint area;
         Array<TrackingStep> steps;
     }
@@ -126,11 +121,9 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
 
     struct StopReport {
         UUID shipmentId;
-        ShipmentStatus status;
+        from shipmentDb.Shipment: status;
         String(300) note;
-        String(100)? driverName;
-        String(200)? deliveredTo;
-        String(300)? failureReason;
+        from shipmentDb.Shipment: driverName, deliveredTo, failureReason;
     }
 
     struct ReportAck {

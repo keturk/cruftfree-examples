@@ -77,55 +77,27 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
     }
 
     struct CreateCourseRequest {
-        String(200) title;
-        String(600) summary;
-        CourseLevel level;
-        Money price;
+        from courseDb.Course: title, summary, level, price;
     }
 
     struct AddLessonRequest {
-        UUID courseId;
-        String(200) title;
-        Int minutes;
-        Text body;
-        String(300) question;
-        String(200) optionA;
-        String(200) optionB;
-        String(200) optionC;
+        from courseDb.Lesson: courseId, title, minutes, body, question, optionA, optionB, optionC;
         QuizOption rightAnswer;
     }
 
     /// What the catalog shows of a lesson: a syllabus, not the lesson.
     struct LessonOutline {
-        UUID id;
-        Int position;
-        String(200) title;
-        Int minutes;
+        from courseDb.Lesson: id, position, title, minutes;
     }
 
     struct CoursePage {
-        UUID id;
-        String(200) title;
-        String(600) summary;
-        String(200) instructorName;
-        CourseLevel level;
-        Money price;
-        Int totalMinutes;
+        from courseDb.Course: id, title, summary, instructorName, level, price, totalMinutes;
         Array<LessonOutline> lessons;
     }
 
     /// A lesson as a student reads it. There is no answer here.
     struct LessonView {
-        UUID id;
-        UUID courseId;
-        Int position;
-        String(200) title;
-        Int minutes;
-        Text body;
-        String(300) question;
-        String(200) optionA;
-        String(200) optionB;
-        String(200) optionC;
+        from courseDb.Lesson: id, courseId, position, title, minutes, body, question, optionA, optionB, optionC;
     }
 
     struct CheckAnswerRequest {
@@ -139,10 +111,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
 
     /// What the enrollment service needs to sell a course.
     struct CourseCard {
-        UUID id;
-        String(200) title;
-        Money price;
-        Int lessonCount;
+        from courseDb.Course: id, title, price, lessonCount;
     }
 
     struct LessonNote {

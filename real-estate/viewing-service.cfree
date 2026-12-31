@@ -81,17 +81,15 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
 
     fn sendMail(String to, String subject, String body, String key) {
         try {
-            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to: to, subject: subject, body: body, idempotencyKey: key });
+            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to, subject, body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Email not sent", { key: key });
+            Log.warn("Email not sent", { key });
         }
     }
 
     fn ownAsAgent(UUID id) -> viewingDb.Viewing {
         let viewingDb.Viewing viewing = viewingDb.Viewing.findOrFail(id);
-        if (viewing.agentEmail.toString() != Auth.identity.email.toString()) {
-            throw NotYourViewingError();
-        }
+        ensure viewing.agentEmail.toString() == Auth.identity.email.toString() : NotYourViewingError();
         return viewing;
     }
 
@@ -113,12 +111,8 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
         @path('/request')
         post requestViewing(RequestViewing request) : auth(required, providers: [identity]) -> Viewing {
             let ListingFacts listing = ListingService.ListingInternalAPI.get.facts(id: request.listingId);
-            if (listing.status != ListingStatus.Active) {
-                throw NotOpenForViewingsError();
-            }
-            if (request.startsAt < DateTime.now()) {
-                throw InThePastError();
-            }
+            ensure listing.status == ListingStatus.Active : NotOpenForViewingsError();
+            ensure !(request.startsAt < DateTime.now()) : InThePastError();
             return Viewing.create({
                 listingId: request.listingId,
                 listingTitle: listing.title,
@@ -134,10 +128,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
 
         @path('/cancel/:id')
         post cancel(UUID id) : auth(required, providers: [identity]) -> Viewing {
-            let Viewing? viewing = Viewing.where(id: id, buyerEmail: Auth.identity.email).first();
-            if (viewing == null) {
-                throw NotYourViewingError();
-            }
+            let Viewing viewing = Viewing.where(id: id, buyerEmail: Auth.identity.email).first() ?? throw NotYourViewingError();
             viewing.status = ViewingStatus.Cancelled;
             viewing.save();
             return viewing;
@@ -167,17 +158,13 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
         @path('/confirm/:id')
         post confirm(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Viewing {
             let Viewing viewing = ownAsAgent(id);
-            if (viewing.status != ViewingStatus.Requested) {
-                throw WrongStepError();
-            }
+            ensure viewing.status == ViewingStatus.Requested : WrongStepError();
             let Int clashes = Viewing
                 .where(agentEmail: viewing.agentEmail, status: ViewingStatus.Confirmed)
                 .where(startsAt: gte(viewing.startsAt.addMinutes(-VIEWING_MINUTES + 1)))
                 .where(startsAt: lt(viewing.endsAt))
                 .count();
-            if (clashes > 0) {
-                throw AgentBusyError();
-            }
+            ensure !(clashes > 0) : AgentBusyError();
             viewing.status = ViewingStatus.Confirmed;
             viewing.save();
             sendMail(viewing.buyerEmail.toString(), $"Your viewing of {viewing.listingTitle}", $"{viewing.agentName} will meet you on {viewing.startsAt.format('MMM dd')} at {viewing.startsAt.format('HH:mm')}.", $"confirmed-{viewing.id}");
@@ -187,9 +174,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
         @path('/completed/:id')
         post completed(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Viewing {
             let Viewing viewing = ownAsAgent(id);
-            if (viewing.status != ViewingStatus.Confirmed) {
-                throw WrongStepError();
-            }
+            ensure viewing.status == ViewingStatus.Confirmed : WrongStepError();
             viewing.status = ViewingStatus.Completed;
             viewing.save();
             return viewing;
@@ -198,9 +183,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
         @path('/no-show/:id')
         post noShow(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Viewing {
             let Viewing viewing = ownAsAgent(id);
-            if (viewing.status != ViewingStatus.Confirmed) {
-                throw WrongStepError();
-            }
+            ensure viewing.status == ViewingStatus.Confirmed : WrongStepError();
             viewing.status = ViewingStatus.NoShow;
             viewing.save();
             return viewing;

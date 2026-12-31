@@ -101,9 +101,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
     }
 
     struct EnrollmentFacts {
-        String(200) studentName;
-        String(200) courseTitle;
-        Money paid;
+        from enrollmentDb.Enrollment: studentName, courseTitle, paid;
     }
 
     struct ApprovedRefund {

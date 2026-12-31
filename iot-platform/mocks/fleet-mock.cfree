@@ -63,10 +63,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
     }
 
     struct SendCommandRequest {
-        String(40) serialNumber;
-        CommandKind kind;
-        String(40)? firmwareVersion;
-        String(120) idempotencyKey;
+        from fleetDb.GatewayCommand: serialNumber, kind, firmwareVersion, idempotencyKey;
     }
 
     struct DeviceCommand {

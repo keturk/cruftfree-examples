@@ -29,8 +29,7 @@ config app realestate.Homes {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "homes.cobblestone.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
+  
   profile production as "prod" extends base {
     web { port = 4200; }
   }

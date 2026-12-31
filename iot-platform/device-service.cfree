@@ -87,13 +87,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
     }
 
     struct RegisterDeviceRequest {
-        String(40) serialNumber;
-        String(120) name;
-        DeviceKind kind;
-        UUID siteId;
-        String(40) firmwareVersion;
-        Float minTemperature;
-        Float maxTemperature;
+        from deviceDb.Device: serialNumber, name, kind, siteId, firmwareVersion, minTemperature, maxTemperature;
     }
 
     struct SeenRequest {
@@ -107,12 +101,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
 
     /// What another service needs to know about a device, and no more.
     struct DeviceCard {
-        UUID id;
-        String(40) serialNumber;
-        String(120) name;
-        String(120) siteName;
-        Float minTemperature;
-        Float maxTemperature;
+        from deviceDb.Device: id, serialNumber, name, siteName, minTemperature, maxTemperature;
     }
 
     struct FleetSummary {

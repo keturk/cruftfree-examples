@@ -82,17 +82,15 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
 
     fn sendMail(String to, String subject, String body, String key) {
         try {
-            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to: to, subject: subject, body: body, idempotencyKey: key });
+            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to, subject, body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Email not sent", { key: key });
+            Log.warn("Email not sent", { key });
         }
     }
 
     fn ownAsAgent(UUID id) -> dealDb.Offer {
         let dealDb.Offer offer = dealDb.Offer.findOrFail(id);
-        if (offer.agentEmail.toString() != Auth.identity.email.toString()) {
-            throw NotYourOfferError();
-        }
+        ensure offer.agentEmail.toString() == Auth.identity.email.toString() : NotYourOfferError();
         return offer;
     }
 
@@ -104,9 +102,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             amount: request.amount,
             idempotencyKey: $"offer-{request.listingId}-{buyerEmail}-{request.amount.toString()}"
         });
-        if (answer.decision == PreapprovalDecision.Declined) {
-            throw LenderDeclinedError();
-        }
+        ensure answer.decision != PreapprovalDecision.Declined : LenderDeclinedError();
         return answer.reference;
     }
 
@@ -145,22 +141,18 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             let String buyerEmail = Auth.identity.email.toString();
             let String buyerName = (Auth.identity.fullName ?? Auth.identity.email).toString();
             let ListingFacts listing = ListingService.ListingInternalAPI.get.facts(id: request.listingId);
-            if (listing.status != ListingStatus.Active) {
-                throw NotOnTheMarketError();
-            }
-            if (Offer.where(listingId: request.listingId, buyerEmail: buyerEmail, status: OfferStatus.Submitted).first() != null) {
-                throw AlreadyOfferedError();
-            }
+            ensure listing.status == ListingStatus.Active : NotOnTheMarketError();
+            ensure Offer.where(listingId: request.listingId, buyerEmail: buyerEmail, status: OfferStatus.Submitted).first() == null : AlreadyOfferedError();
             let String? lenderReference = request.financing == Financing.Mortgage ? lenderReferenceFor(request, buyerName, buyerEmail) : null;
             let Offer created = Offer.create({
                 listingId: request.listingId,
                 listingTitle: listing.title,
-                buyerName: buyerName,
-                buyerEmail: buyerEmail,
+                buyerName,
+                buyerEmail,
                 agentEmail: listing.agentEmail,
                 amount: request.amount,
                 financing: request.financing,
-                lenderReference: lenderReference
+                lenderReference
             });
             sendMail(listing.agentEmail.toString(), $"New offer on {listing.title}", $"{buyerName} has offered ${request.amount.toString()}.", $"offer-{created.id}");
             return created;
@@ -168,13 +160,8 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
 
         @path('/withdraw/:id')
         post withdraw(UUID id) : auth(required, providers: [identity]) -> Offer {
-            let Offer? offer = Offer.where(id: id, buyerEmail: Auth.identity.email).first();
-            if (offer == null) {
-                throw NotYourOfferError();
-            }
-            if (offer.status != OfferStatus.Submitted) {
-                throw WrongStepError();
-            }
+            let Offer offer = Offer.where(id: id, buyerEmail: Auth.identity.email).first() ?? throw NotYourOfferError();
+            ensure offer.status == OfferStatus.Submitted : WrongStepError();
             offer.status = OfferStatus.Withdrawn;
             offer.save();
             return offer;
@@ -198,7 +185,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
                 offersWaiting: Offer.where(agentEmail: me, status: OfferStatus.Submitted).count(),
                 contractsOut: Contract.where(agentEmail: me, status: ContractStatus.AwaitingSignature).count(),
                 signed: signed.length,
-                signedValue: signedValue
+                signedValue
             };
         }
 
@@ -209,9 +196,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             transaction(dealDb) {
                 let Array<Offer> open = Offer.where(listingId: chosen.listingId, status: OfferStatus.Submitted).forUpdate().all();
                 let Offer locked = Offer.where(id: id).forUpdate().firstOrFail();
-                if (locked.status != OfferStatus.Submitted) {
-                    throw WrongStepError();
-                }
+                ensure locked.status == OfferStatus.Submitted : WrongStepError();
                 for other in open {
                     other.status = other.id == id ? OfferStatus.Accepted : OfferStatus.Rejected;
                     other.save();
@@ -220,9 +205,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
                     listingId: locked.listingId,
                     listingTitle: locked.listingTitle,
                     offerId: locked.id,
-                    buyerName: locked.buyerName,
-                    buyerEmail: locked.buyerEmail,
-                    agentEmail: locked.agentEmail,
+                    ...locked { buyerName, buyerEmail, agentEmail },
                     price: locked.amount
                 });
             }
@@ -236,9 +219,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
         @path('/reject/:id')
         post reject(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Offer {
             let Offer offer = ownAsAgent(id);
-            if (offer.status != OfferStatus.Submitted) {
-                throw WrongStepError();
-            }
+            ensure offer.status == OfferStatus.Submitted : WrongStepError();
             offer.status = OfferStatus.Rejected;
             offer.save();
             sendMail(offer.buyerEmail.toString(), $"Your offer on {offer.listingTitle}", "The seller has decided not to accept it.", $"rejected-{id}");

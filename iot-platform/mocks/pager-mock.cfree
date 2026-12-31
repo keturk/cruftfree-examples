@@ -34,10 +34,7 @@ service iot.PagerMock('config/mocks/pager-mock.ccfg')
     }
 
     struct SendPageRequest {
-        String(20) severity;
-        String(200) title;
-        String(500) body;
-        String(120) idempotencyKey;
+        from pagerDb.SentPage: severity, title, body, idempotencyKey;
     }
 
     struct PageAnswer {
