@@ -75,10 +75,7 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
                 return answerOf(existing);
             }
             let PartnerConsignment created = PartnerConsignment.create({
-                trackingNumber: request.trackingNumber,
-                recipientName: request.recipientName,
-                city: request.city,
-                weightKg: request.weightKg,
+                ...request { trackingNumber, recipientName, city, weightKg },
                 reference: $"cons_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey
             });
@@ -87,10 +84,8 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
 
         @path('/consignments/:reference')
         get consignment(String reference) : auth(required, providers: [carrierKeys]) -> Consignment {
-            let PartnerConsignment? row = PartnerConsignment.where(reference: reference).first();
-            if (row == null) {
-                throw NoSuchConsignmentError();
-            }
+            let PartnerConsignment row =
+                PartnerConsignment.where(reference: reference).first() ?? throw NoSuchConsignmentError();
             return answerOf(row);
         }
     }

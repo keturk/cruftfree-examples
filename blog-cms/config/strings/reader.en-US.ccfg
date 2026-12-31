@@ -31,9 +31,5 @@ config strings blog.Reader locale "en-US" {
   }
   labels {
     page.Home       = "Articles";
-    page.Article    = "Article";
-    page.Writers    = "Writers";
-    page.Newsletter = "Newsletter";
-    page.NotFound   = "Not found";
   }
 }

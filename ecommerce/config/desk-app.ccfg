@@ -8,8 +8,7 @@ config app ecommerce.ProviderDesk {
       }
     }
   }
-  profile development as "dev" extends azure {
-  }
+
   profile test as "test" extends base {
     web { port = 4500; }
   }

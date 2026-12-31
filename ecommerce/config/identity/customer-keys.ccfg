@@ -33,24 +33,9 @@ config identity customerKeys {
     }
   }
 
-  profile development as "dev" extends azure {
-  }
-
-  profile test as "test" extends base {
-  }
-
   profile staging as "stg" extends base {
   }
 
-  profile production as "prod" extends base {
-  }
-
-  profile aws as "aws" extends base {
-  }
-
   profile azure as "azure" extends base {
-  }
-
-  profile azureVm as "azvm" extends base {
   }
 }

@@ -120,43 +120,32 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         }
 
         projection EmployeeDirectoryProjection {
-            on EmployeeChanged(UUID employeeId, String fullName, String jobTitle, Email workEmail, Department department, EmployeeStatus status) {
+            on EmployeeChanged(employeeId, fullName, jobTitle, workEmail, department, status) {
                 EmployeeDirectoryView.upsert(employeeId, {
                     id: employeeId,
-                    fullName: fullName,
-                    jobTitle: jobTitle,
-                    workEmail: workEmail,
-                    department: department,
-                    status: status
+                    fullName,
+                    jobTitle,
+                    workEmail,
+                    department,
+                    status
                 });
             }
         }
     }
 
     struct RequestTimeOffRequest {
-        TimeOffKind kind;
-        Date firstDay;
-        Date lastDay;
+        from employeeDb.TimeOffRequest: kind, firstDay, lastDay;
         Int days;
-        String(300)? note;
+        from employeeDb.TimeOffRequest: note;
     }
 
     struct AddEmployeeRequest {
-        String(200) fullName;
-        String(120) jobTitle;
-        Department department;
-        EmploymentType employmentType;
-        Email workEmail;
-        Date hiredOn;
+        from employeeDb.Employee: fullName, jobTitle, department, employmentType, workEmail, hiredOn;
     }
 
     /// One colleague, as the directory shows them.
     struct DirectoryEntry {
-        String(200) fullName;
-        String(120) jobTitle;
-        Email workEmail;
-        Department department;
-        EmployeeStatus status;
+        from employeeDb.Employee: fullName, jobTitle, workEmail, department, status;
     }
 
     /// All the recruiting service needs back about someone it just hired.
@@ -177,16 +166,12 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
     }
 
     fn employeeWithEmail(String email) -> employeeDb.Employee {
-        let employeeDb.Employee? employee = employeeDb.Employee.where(workEmail: email).first();
-        if (employee == null) {
-            throw NotAnEmployeeError();
-        }
+        let employeeDb.Employee employee = employeeDb.Employee.where(workEmail: email).first() ?? throw NotAnEmployeeError();
         return employee;
     }
 
-    fn countIn(Array<employeeDb.Employee> people, Department department) -> Int {
-        return people.filter(p => p.department == department).length;
-    }
+    fn countIn(Array<employeeDb.Employee> people, Department department) -> Int =>
+        people.filter(p => p.department == department).length;
 
     // What every employee has: themselves, their time off, and the directory.
     rest_api SelfServiceAPI : basePath('/api/v1/self'), rdbms(employeeDb) {
@@ -204,18 +189,12 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         @path('/time-off')
         post requestTimeOff(RequestTimeOffRequest request) : auth(required, providers: [identity]) -> TimeOffRequest {
             let Employee me = employeeWithEmail(Auth.identity.email.toString());
-            if (request.lastDay < request.firstDay) {
-                throw BadDatesError();
-            }
+            ensure !(request.lastDay < request.firstDay) : BadDatesError();
             return TimeOffRequest.create({
                 employeeId: me.id,
                 employeeName: me.fullName,
                 department: me.department,
-                kind: request.kind,
-                firstDay: request.firstDay,
-                lastDay: request.lastDay,
-                days: request.days,
-                note: request.note
+                ...request { kind, firstDay, lastDay, days, note }
             });
         }
 
@@ -223,11 +202,7 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         get directory() : auth(required, providers: [identity]) -> Array<DirectoryEntry> {
             let Array<EmployeeDirectoryView> rows = EmployeeDirectoryView.orderBy(fullName: asc).limit(500).all();
             return rows.map(r => DirectoryEntry {
-                fullName: r.fullName,
-                jobTitle: r.jobTitle,
-                workEmail: r.workEmail,
-                department: r.department,
-                status: r.status
+                ...r { fullName, jobTitle, workEmail, department, status }
             });
         }
     }
@@ -241,12 +216,7 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         post addEmployee(AddEmployeeRequest request) : auth(required, providers: [identity], roles: [hr]) -> Employee {
             return Employee.create({
                 employeeNumber: generateEmployeeNumber(),
-                fullName: request.fullName,
-                jobTitle: request.jobTitle,
-                department: request.department,
-                employmentType: request.employmentType,
-                workEmail: request.workEmail,
-                hiredOn: request.hiredOn
+                ...request { fullName, jobTitle, department, employmentType, workEmail, hiredOn }
             });
         }
 
@@ -280,15 +250,12 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         post approveTimeOff(UUID id) : auth(required, providers: [identity], roles: [hr, manager]) -> TimeOffRequest {
             transaction(employeeDb) {
                 let employeeDb.TimeOffRequest request = employeeDb.TimeOffRequest.where(id: id).forUpdate().firstOrFail();
-                if (request.status != TimeOffStatus.Pending) {
-                    throw AlreadyDecidedError();
-                }
+                ensure request.status == TimeOffStatus.Pending : AlreadyDecidedError();
                 if (request.kind == TimeOffKind.Vacation) {
                     let employeeDb.Employee employee = employeeDb.Employee.where(id: request.employeeId).forUpdate().firstOrFail();
-                    if (employee.vacationDaysLeft < request.days) {
-                        throw NotEnoughDaysError();
-                    }
-                    employee.vacationDaysLeft = employee.vacationDaysLeft - request.days;
+                    let Int available = employee.vacationDaysLeft;
+                    ensure !(available < request.days) : NotEnoughDaysError();
+                    employee.vacationDaysLeft = available - request.days;
                     employee.save();
                 }
                 request.status = TimeOffStatus.Approved;
@@ -301,9 +268,7 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
         @path('/time-off/:id/decline')
         post declineTimeOff(UUID id) : auth(required, providers: [identity], roles: [hr, manager]) -> TimeOffRequest {
             let TimeOffRequest request = TimeOffRequest.findOrFail(id);
-            if (request.status != TimeOffStatus.Pending) {
-                throw AlreadyDecidedError();
-            }
+            ensure request.status == TimeOffStatus.Pending : AlreadyDecidedError();
             request.status = TimeOffStatus.Declined;
             request.decidedBy = (Auth.identity.fullName ?? Auth.identity.email).toString();
             request.save();
@@ -321,12 +286,7 @@ service hr.EmployeeService('config/employee-service.ccfg') : version('2.0.0'), d
             }
             let Employee created = Employee.create({
                 employeeNumber: generateEmployeeNumber(),
-                fullName: request.fullName,
-                jobTitle: request.jobTitle,
-                department: request.department,
-                employmentType: request.employmentType,
-                workEmail: request.workEmail,
-                hiredOn: request.hiredOn
+                ...request { fullName, jobTitle, department, employmentType, workEmail, hiredOn }
             });
             return HiredEmployee { id: created.id };
         }

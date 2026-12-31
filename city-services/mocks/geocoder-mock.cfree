@@ -55,9 +55,7 @@ service cityservices.GeocoderMock('config/mocks/geocoder-mock.ccfg')
             }
             return GeocodeResult {
                 matched: true,
-                latitude: known.latitude,
-                longitude: known.longitude,
-                formattedAddress: known.formattedAddress
+                ...known { latitude, longitude, formattedAddress }
             };
         }
     }

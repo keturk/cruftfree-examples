@@ -23,9 +23,7 @@ config strings hr.Careers locale "en-US" {
   }
   labels {
     page.Roles    = "Open roles";
-    page.Role     = "Role";
     page.Thanks   = "Thank you";
     page.Track    = "Follow an application";
-    page.NotFound = "Not found";
   }
 }

@@ -27,9 +27,7 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
     }
 
     struct RefundPaymentRequest {
-        UUID paymentId;
-        Money amount;
-        String(500) reason;
+        from paymentDb.Refund: paymentId, amount, reason;
     }
 
     struct PaymentSummary {
@@ -114,14 +112,14 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
     fn refund(paymentDb.Payment payment, Money amount, String reason, String requestedBy) {
         let Charge answer = PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest {
             chargeId: payment.providerChargeId ?? "",
-            amount: amount,
+            amount,
             idempotencyKey: $"refund-{payment.id}-{amount.toString()}"
         });
         paymentDb.Refund.create({
-            payment: payment,
-            amount: amount,
-            reason: reason,
-            requestedBy: requestedBy
+            payment,
+            amount,
+            reason,
+            requestedBy
         });
         if (answer.status == ChargeStatus.Refunded) {
             payment.status = PaymentStatus.Refunded;
@@ -131,7 +129,7 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
 
     // The order was cancelled. If it had been paid for, the money goes back without anyone having to ask.
     subscribe OrderEvents {
-        on OrderCancelled(UUID orderId, String reason, UUID reservationId) {
+        on OrderCancelled(orderId, reason) {
             let Payment? payment = paymentDb.Payment.where(orderId: orderId, status: PaymentStatus.Completed).first();
             if (payment != null) {
                 refund(payment, payment.amount, reason, "automatic");
@@ -141,18 +139,18 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
 
     enqueue ecommerce.OrderService.ProcessPayment(UUID orderId, String orderNumber, String customerId, Money amount, String currency, String cardToken) {
         let Payment payment = paymentDb.Payment.create({
-            orderId: orderId,
-            orderNumber: orderNumber,
-            customerId: customerId,
-            amount: amount,
-            currency: currency,
+            orderId,
+            orderNumber,
+            customerId,
+            amount,
+            currency,
             transactionId: generateTransactionId(),
             status: PaymentStatus.Processing
         });
         let Charge answer = PaymentProvider.PaymentAPI.post.createCharge(CreateChargeRequest {
-            cardToken: cardToken,
-            amount: amount,
-            currency: currency,
+            cardToken,
+            amount,
+            currency,
             reference: orderNumber,
             idempotencyKey: $"order-{orderId}"
         });
@@ -171,9 +169,9 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
     enqueue ecommerce.OrderService.SettlePayment(UUID paymentId, String merchantId, Decimal amount) {
         if (paymentDb.Settlement.where(paymentId: paymentId).first() == null) {
             paymentDb.Settlement.create({
-                paymentId: paymentId,
-                merchantId: merchantId,
-                amount: amount,
+                paymentId,
+                merchantId,
+                amount,
                 settledAt: DateTime.now()
             });
         }
@@ -201,21 +199,21 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
             let DateTime weekAgo = DateTime.now().addDays(-7);
             let Money takenToday = 0;
             for paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(today)).all() {
-                takenToday = takenToday + paid.amount;
+                takenToday += paid.amount;
             }
             let Money takenThisWeek = 0;
             for paid in paymentDb.Payment.where(status: PaymentStatus.Completed, createdAt: gte(weekAgo)).all() {
-                takenThisWeek = takenThisWeek + paid.amount;
+                takenThisWeek += paid.amount;
             }
             let Money refundedThisWeek = 0;
             for given in paymentDb.Refund.where(createdAt: gte(weekAgo)).all() {
-                refundedThisWeek = refundedThisWeek + given.amount;
+                refundedThisWeek += given.amount;
             }
             return PaymentSummary {
-                takenToday: takenToday,
-                takenThisWeek: takenThisWeek,
+                takenToday,
+                takenThisWeek,
                 failedThisWeek: paymentDb.Payment.where(status: PaymentStatus.Failed, createdAt: gte(weekAgo)).count(),
-                refundedThisWeek: refundedThisWeek
+                refundedThisWeek
             };
         }
 
@@ -227,16 +225,12 @@ service ecommerce.PaymentService('config/payment-service.ccfg') : version('2.0.0
         @path('/refund')
         post refundPayment(RefundPaymentRequest request) : auth(required, providers: [identity], roles: [admin]) -> paymentDb.Payment {
             let Payment payment = paymentDb.Payment.findOrFail(request.paymentId);
-            if (!payment.canRefund) {
-                throw CannotRefundError();
-            }
+            ensure payment.canRefund : CannotRefundError();
             let Money given = 0;
             for earlier in paymentDb.Refund.where(paymentId: payment.id).all() {
-                given = given + earlier.amount;
+                given += earlier.amount;
             }
-            if (given + request.amount > payment.amount) {
-                throw RefundTooLargeError();
-            }
+            ensure !(given + request.amount > payment.amount) : RefundTooLargeError();
             refund(payment, request.amount, request.reason, Auth.identity.email.toString());
             return payment;
         }

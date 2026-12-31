@@ -29,8 +29,6 @@ config app logistics.Driver {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "driver.quayline.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
   profile production as "prod" extends base {
     web { port = 4400; }
   }

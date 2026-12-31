@@ -23,15 +23,7 @@ config service hotel.PaymentMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -49,15 +41,5 @@ config service hotel.PaymentMock {
       triggers = [];
     }
     replace rdbms paymentDb from rdsPostgres(id: "6a1e4f3c-2b80-47d9-a6c5-9e3b1d7f2c40", database: "hotel_payment_mock");
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

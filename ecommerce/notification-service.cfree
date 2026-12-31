@@ -52,9 +52,7 @@ service ecommerce.NotificationService('config/notification-service.ccfg')
         @path('/messages')
         post sendMessage(ContactMessage request) : auth(public) -> ContactReceipt {
             let ContactRequest row = notificationDb.ContactRequest.create({
-                name: request.name,
-                email: request.email,
-                message: request.message
+                ...request { name, email, message }
             });
             return ContactReceipt { id: row.id };
         }
@@ -63,15 +61,15 @@ service ecommerce.NotificationService('config/notification-service.ccfg')
     fn send(UUID orderId, Email recipient, String orderNumber, String subject, String body) {
         let Delivery delivery = EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest {
             to: recipient.toString(),
-            subject: subject,
-            body: body,
+            subject,
+            body,
             idempotencyKey: $"{orderId}-{subject}"
         });
         notificationDb.NotificationAudit.create({
-            orderId: orderId,
+            orderId,
             recipientEmail: recipient,
-            orderNumber: orderNumber,
-            subject: subject,
+            orderNumber,
+            subject,
             delivered: delivery.status == DeliveryStatus.Delivered
         });
     }

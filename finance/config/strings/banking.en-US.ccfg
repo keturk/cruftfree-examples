@@ -28,11 +28,5 @@ config strings finance.Banking locale "en-US" {
     registered       = "Thanks. We have your details.";
   }
   labels {
-    page.Accounts  = "Accounts";
-    page.Statement = "Statement";
-    page.MoveMoney = "Move money";
-    page.PayAnyone = "Pay anyone";
-    page.Profile   = "Profile";
-    page.NotFound  = "Not found";
   }
 }

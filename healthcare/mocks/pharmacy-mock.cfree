@@ -44,11 +44,7 @@ service healthcare.PharmacyMock('config/mocks/pharmacy-mock.ccfg')
     }
 
     struct SendPrescriptionRequest {
-        String(200) patientName;
-        String(200) drugName;
-        String(200) directions;
-        Int quantity;
-        String(120) idempotencyKey;
+        from pharmacyDb.PrescriptionTicket: patientName, drugName, directions, quantity, idempotencyKey;
     }
 
     struct PharmacyTicket {
@@ -75,20 +71,13 @@ service healthcare.PharmacyMock('config/mocks/pharmacy-mock.ccfg')
             }
             return answerOf(PrescriptionTicket.create({
                 ticketId: $"RX-{Random.string(10, '0123456789')}",
-                idempotencyKey: request.idempotencyKey,
-                patientName: request.patientName,
-                drugName: request.drugName,
-                directions: request.directions,
-                quantity: request.quantity
+                ...request { idempotencyKey, patientName, drugName, directions, quantity }
             }));
         }
 
         @path('/prescriptions/:id')
         get ticketById(String id) : auth(required, providers: [pharmacyKeys]) -> PharmacyTicket {
-            let PrescriptionTicket? ticket = PrescriptionTicket.where(ticketId: id).first();
-            if (ticket == null) {
-                throw NoSuchTicketError();
-            }
+            let PrescriptionTicket ticket = PrescriptionTicket.where(ticketId: id).first() ?? throw NoSuchTicketError();
             return answerOf(ticket);
         }
     }

@@ -15,7 +15,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
 
     // A renamed person is paid under the new name, and someone who has left drops off the next run.
     subscribe EmployeeEvents {
-        on EmployeeChanged(UUID employeeId, String fullName, String jobTitle, Email workEmail, Department department, EmployeeStatus status) {
+        on EmployeeChanged(employeeId, fullName, department, status) {
             let payrollDb.PayProfile? profile = payrollDb.PayProfile.where(employeeId: employeeId).first();
             if (profile != null) {
                 profile.employeeName = fullName;
@@ -95,11 +95,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
     }
 
     struct EnrollRequest {
-        UUID employeeId;
-        String(200) employeeName;
-        Department department;
-        Email workEmail;
-        Money annualSalary;
+        from payrollDb.PayProfile: employeeId, employeeName, department, workEmail, annualSalary;
         String(34) accountNumber;
     }
 
@@ -116,16 +112,14 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
     /// Builds a run from everyone with an active profile. A job and a person both come here, so the
     /// unique period is what stops a second run for one month.
     fn prepareRun(String period, String? preparedBy, String preparedByName) -> payrollDb.PayRun {
-        if (payrollDb.PayRun.where(period: period).first() != null) {
-            throw RunExistsError();
-        }
+        ensure payrollDb.PayRun.where(period: period).first() == null : RunExistsError();
         let Array<payrollDb.PayProfile> profiles = payrollDb.PayProfile.where(isActive: true).limit(5000).all();
         let Money totalGross = 0.00;
         let Money totalNet = 0.00;
         let payrollDb.PayRun run = payrollDb.PayRun.create({
-            period: period,
-            preparedBy: preparedBy,
-            preparedByName: preparedByName,
+            period,
+            preparedBy,
+            preparedByName,
             people: profiles.length,
             totalGross: 0.00,
             totalNet: 0.00
@@ -136,16 +130,14 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
             let Money net = gross - tax;
             payrollDb.Payslip.create({
                 payRunId: run.id,
-                period: period,
-                employeeId: profile.employeeId,
-                employeeName: profile.employeeName,
-                workEmail: profile.workEmail,
-                gross: gross,
-                tax: tax,
-                net: net
+                period,
+                ...profile { employeeId, employeeName, workEmail },
+                gross,
+                tax,
+                net
             });
-            totalGross = totalGross + gross;
-            totalNet = totalNet + net;
+            totalGross += gross;
+            totalNet += net;
         }
         run.totalGross = totalGross;
         run.totalNet = totalNet;
@@ -167,7 +159,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
         get runDetail(UUID id) : auth(required, providers: [identity], roles: [hr]) -> RunDetail {
             let PayRun run = PayRun.findOrFail(id);
             return RunDetail {
-                run: run,
+                run,
                 payslips: Payslip.where(payRunId: id).orderBy(employeeName: asc).limit(5000).all()
             };
         }
@@ -181,12 +173,8 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
         @path('/runs/:id/approve')
         post approve(UUID id) : auth(required, providers: [identity], roles: [hr]) -> PayRun {
             let PayRun run = PayRun.findOrFail(id);
-            if (run.status != RunStatus.Draft) {
-                throw NotDraftError();
-            }
-            if (run.preparedBy == Auth.userId()) {
-                throw SamePersonError();
-            }
+            ensure run.status == RunStatus.Draft : NotDraftError();
+            ensure run.preparedBy != Auth.userId() : SamePersonError();
             run.status = RunStatus.Approved;
             run.approvedByName = (Auth.identity.fullName ?? Auth.identity.email).toString();
             run.save();
@@ -198,9 +186,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
         @path('/runs/:id/pay')
         post pay(UUID id) : auth(required, providers: [identity], roles: [hr]) -> PayRun {
             let PayRun run = PayRun.findOrFail(id);
-            if (run.status != RunStatus.Approved) {
-                throw NotApprovedError();
-            }
+            ensure run.status == RunStatus.Approved : NotApprovedError();
             let Boolean anyFailed = false;
             let Array<Payslip> payslips = Payslip.where(payRunId: id, status: PayslipStatus.Pending).limit(5000).all();
             for payslip in payslips {
@@ -251,12 +237,7 @@ service hr.PayrollService('config/payroll-service.ccfg') : version('2.0.0'), des
                 return EnrolledProfile { id: existing.id };
             }
             let PayProfile created = PayProfile.create({
-                employeeId: request.employeeId,
-                employeeName: request.employeeName,
-                department: request.department,
-                workEmail: request.workEmail,
-                annualSalary: request.annualSalary,
-                accountNumber: request.accountNumber
+                ...request { employeeId, employeeName, department, workEmail, annualSalary, accountNumber }
             });
             return EnrolledProfile { id: created.id };
         }

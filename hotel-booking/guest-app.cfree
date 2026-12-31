@@ -154,7 +154,7 @@ app hotel.Guest('config/guest-app.ccfg') : version('1.0.0') {
                 let Date from = arrival;
                 let Date until = departure;
                 holding = true;
-                let StayCard stay = StayService.StayAPI.post.hold(request: HoldRequest { roomTypeId: offer.roomTypeId, arrival: from, departure: until, guests: guests });
+                let StayCard stay = StayService.StayAPI.post.hold(request: HoldRequest { roomTypeId: offer.roomTypeId, arrival: from, departure: until, guests });
                 holding = false;
                 let UUID target = stay.id;
                 Nav.to(Pay, id: target);

@@ -108,20 +108,12 @@ config strings ecommerce.Storefront locale "en-US" {
     contactEmailInvalid = "That does not look like an email address.";
   }
   labels {
-    page.Home          = "Home";
-    page.Shop          = "Shop";
     page.SearchResults = "Search";
     page.CategoryPage  = "Category";
     page.ProductDetail = "Product";
     page.WriteReview   = "Write a review";
-    page.Cart          = "Cart";
-    page.Checkout      = "Checkout";
-    page.Orders        = "Orders";
     page.OrderDetail   = "Order";
     page.Track         = "Tracking";
-    page.Account       = "Account";
-    page.NotFound      = "Not found";
-    page.Contact       = "Contact";
     field.ContactMessage.name = "Your name";
     field.ContactMessage.email = "Your email address";
     field.ContactMessage.message = "Your message";
@@ -130,7 +122,6 @@ config strings ecommerce.Storefront locale "en-US" {
     empty.page.reviews = "No reviews yet";
     field.Order.orderNumber = "Order";
     field.Order.createdAt = "Placed";
-    field.Order.total = "Total";
     field.Order.status = "Where it is";
     field.AddReviewRequest.rating = "How many stars, from 1 to 5?";
     field.AddReviewRequest.title = "In a few words";
@@ -146,14 +137,11 @@ config strings ecommerce.Storefront locale "en-US" {
     enum.OrderStatus.PaymentPending = "Taking payment";
     enum.OrderStatus.Confirmed = "Paid";
     enum.OrderStatus.Processing = "Being packed";
-    enum.OrderStatus.DeliveryProblem = "Delivery problem";
     enum.PaymentStatus.Processing = "Going through";
     enum.PaymentStatus.Completed = "Paid";
     enum.PaymentStatus.Failed = "Declined";
     enum.ShipmentStatus.Pending = "Booked";
-    enum.ShipmentStatus.PickedUp = "Picked up";
     enum.ShipmentStatus.InTransit = "On the road";
-    enum.ShipmentStatus.OutForDelivery = "Out for delivery";
     enum.ShipmentStatus.Failed = "Lost";
   }
 }

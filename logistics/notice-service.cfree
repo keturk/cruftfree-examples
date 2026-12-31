@@ -19,8 +19,10 @@ service logistics.NoticeService('config/notice-service.ccfg') : version('2.0.0')
 
     enqueue logistics.ShipmentService.TextRecipient(String trackingNumber, Phone phone, String noticeKey, String body) {
         if (noticeDb.Notice.where(noticeKey: noticeKey).first() == null) {
-            let TextMessage sent = SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to: phone, body: body, idempotencyKey: noticeKey });
-            noticeDb.Notice.create({ trackingNumber: trackingNumber, body: body, noticeKey: noticeKey, vendorMessageId: sent.id });
+            let TextMessage sent = SmsProvider.SmsAPI.post.sendSms(SendSmsRequest {
+                to: phone, body, idempotencyKey: noticeKey
+            });
+            noticeDb.Notice.create({ trackingNumber, body, noticeKey, vendorMessageId: sent.id });
         }
     }
 

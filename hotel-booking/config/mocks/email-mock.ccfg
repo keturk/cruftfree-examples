@@ -23,15 +23,7 @@ config service hotel.EmailMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -49,15 +41,5 @@ config service hotel.EmailMock {
       triggers = [];
     }
     replace rdbms emailDb from rdsPostgres(id: "b7c2d91e-5f34-4a06-8e27-1c6a9f4d3b52", database: "hotel_email_mock");
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

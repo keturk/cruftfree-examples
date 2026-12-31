@@ -45,14 +45,10 @@ config strings cityservices.Operations locale "en-US" {
     addressAdded      = "Address added.";
   }
   labels {
-    page.Board         = "Board";
     page.Queue         = "All requests";
     page.RequestDetail = "Request";
-    page.Districts     = "Districts";
-    page.Facilities    = "Facilities";
     page.Texts         = "Texts sent";
     page.Lookups       = "Address lookups";
-    page.NotFound      = "Not found";
     field.ServiceRequest.createdAt     = "Reported";
     field.ServiceRequest.requestNumber = "Reference";
     field.ServiceRequest.districtName  = "District";

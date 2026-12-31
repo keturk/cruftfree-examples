@@ -72,7 +72,7 @@ service finance.KycMock('config/mocks/kyc-mock.ccfg')
                 checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
                 fullName: request.fullName,
                 documentLast4: request.documentNumber[request.documentNumber.length - 4..],
-                outcome: outcome,
+                outcome,
                 reason: reasonFor(outcome)
             });
             return Check { id: created.checkId, outcome: created.outcome, reason: created.reason };

@@ -106,18 +106,18 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
 
     subscribe AppointmentEvents {
         // A finished visit opens its note. Delivery is at least once, so a second copy finds the first.
-        on AppointmentStatusChanged(UUID appointmentId, UUID patientId, String? patientUserId, String patientName, String clinicianName, String specialty, String reason, DateTime startsAt, Money visitCharge, AppointmentStatus oldStatus, AppointmentStatus newStatus) {
+        on AppointmentStatusChanged(appointmentId, patientId, patientUserId, patientName, clinicianName, specialty, reason, startsAt, visitCharge, newStatus) {
             if (newStatus == AppointmentStatus.Completed && recordDb.VisitNote.where(appointmentId: appointmentId).first() == null) {
                 recordDb.VisitNote.create({
-                    appointmentId: appointmentId,
-                    patientId: patientId,
-                    patientUserId: patientUserId,
-                    patientName: patientName,
-                    clinicianName: clinicianName,
-                    specialty: specialty,
-                    reason: reason,
+                    appointmentId,
+                    patientId,
+                    patientUserId,
+                    patientName,
+                    clinicianName,
+                    specialty,
+                    reason,
                     visitedAt: startsAt,
-                    visitCharge: visitCharge
+                    visitCharge
                 });
             }
         }
@@ -130,9 +130,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
     }
 
     struct PrescribeRequest {
-        UUID patientId;
-        String(200) drugName;
-        String(200) directions;
+        from recordDb.Prescription: patientId, drugName, directions;
         Int quantity;
         Int refills;
     }
@@ -177,10 +175,10 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         try {
             let PatientCard card = PatientService.PatientCardAPI.get.cardById(id: patientId);
             if (card.phone != null) {
-                SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to: card.phone, body: body, idempotencyKey: key });
+                SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to: card.phone, body, idempotencyKey: key });
             }
         } catch (Exception e) {
-            Log.warn("Text not sent", { key: key });
+            Log.warn("Text not sent", { key });
         }
     }
 
@@ -191,11 +189,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         if (card.memberId == null) {
             recordDb.InsuranceClaim.create({
                 visitNoteId: visit.id,
-                patientId: visit.patientId,
-                patientUserId: visit.patientUserId,
-                patientName: visit.patientName,
-                clinicianName: visit.clinicianName,
-                visitedAt: visit.visitedAt,
+                ...visit { patientId, patientUserId, patientName, clinicianName, visitedAt },
                 billedAmount: visit.visitCharge,
                 insurerPays: 0.00,
                 patientOwes: visit.visitCharge,
@@ -205,11 +199,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         }
         let recordDb.InsuranceClaim claim = recordDb.InsuranceClaim.create({
             visitNoteId: visit.id,
-            patientId: visit.patientId,
-            patientUserId: visit.patientUserId,
-            patientName: visit.patientName,
-            clinicianName: visit.clinicianName,
-            visitedAt: visit.visitedAt,
+            ...visit { patientId, patientUserId, patientName, clinicianName, visitedAt },
             billedAmount: visit.visitCharge,
             insurerPays: 0.00,
             patientOwes: 0.00,
@@ -221,7 +211,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
     fn submitClaim(recordDb.InsuranceClaim claim, String memberId) {
         try {
             let ClaimAnswer answer = InsurerProvider.InsurerAPI.post.submitClaim(SubmitClaimRequest {
-                memberId: memberId,
+                memberId,
                 visitReference: claim.visitNoteId.toString(),
                 billedAmount: claim.billedAmount,
                 idempotencyKey: $"claim-{claim.visitNoteId}"
@@ -263,7 +253,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         get chart(UUID patientId) : auth(required, providers: [identity], roles: [clinician]) -> PatientChart {
             let PatientCard card = PatientService.PatientCardAPI.get.cardById(id: patientId);
             ChartAccess.create({
-                patientId: patientId,
+                patientId,
                 patientUserId: card.userId,
                 viewerName: Auth.identity.fullName ?? Auth.identity.email.toString(),
                 purpose: "Opened the chart"
@@ -280,15 +270,13 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         @path('/notes/:id')
         get noteById(UUID id) : auth(required, providers: [identity], roles: [clinician]) -> NoteView {
             let VisitNote visit = VisitNote.findOrFail(id);
-            return NoteView { visit: visit, text: visit.note };
+            return NoteView { visit, text: visit.note };
         }
 
         @path('/notes/write')
         post writeNote(WriteNoteRequest request) : auth(required, providers: [identity], roles: [clinician]) -> VisitNote {
             let VisitNote visit = VisitNote.findOrFail(request.id);
-            if (visit.status == NoteStatus.Signed) {
-                throw NoteSignedError();
-            }
+            ensure visit.status != NoteStatus.Signed : NoteSignedError();
             visit.diagnosis = request.diagnosis;
             visit.note = request.note;
             visit.save();
@@ -298,12 +286,8 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         @path('/notes/:id/sign')
         post signNote(UUID id) : auth(required, providers: [identity], roles: [clinician]) -> VisitNote {
             let VisitNote visit = VisitNote.findOrFail(id);
-            if (visit.status == NoteStatus.Signed) {
-                throw NoteSignedError();
-            }
-            if (visit.note == null) {
-                throw NoteEmptyError();
-            }
+            ensure visit.status != NoteStatus.Signed : NoteSignedError();
+            ensure visit.note != null : NoteEmptyError();
             visit.status = NoteStatus.Signed;
             visit.signedAt = DateTime.now();
             visit.save();
@@ -318,9 +302,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
                 patientId: card.id,
                 patientUserId: card.userId,
                 patientName: card.fullName,
-                drugName: request.drugName,
-                directions: request.directions,
-                quantity: request.quantity,
+                ...request { drugName, directions, quantity },
                 refillsLeft: request.refills,
                 prescribedBy: Auth.identity.fullName ?? Auth.identity.email.toString()
             });
@@ -340,15 +322,15 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
             let Money fromInsurers = 0.00;
             let Money fromPatients = 0.00;
             for claim in claims {
-                billed = billed + claim.billedAmount;
-                fromInsurers = fromInsurers + claim.insurerPays;
-                fromPatients = fromPatients + claim.patientOwes;
+                billed += claim.billedAmount;
+                fromInsurers += claim.insurerPays;
+                fromPatients += claim.patientOwes;
             }
             let Int awaiting = claims.filter(c => c.state == ClaimState.InReview).length;
             return BillingSummary {
-                billed: billed,
-                fromInsurers: fromInsurers,
-                fromPatients: fromPatients,
+                billed,
+                fromInsurers,
+                fromPatients,
                 awaitingDecision: awaiting,
                 byState: [
                     ClaimTotal { state: "Approved", count: claims.filter(c => c.state == ClaimState.Approved).length },
@@ -371,7 +353,7 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         @path('/notes/:id')
         get myNote(UUID id) : auth(required, providers: [identity]) -> NoteView {
             let VisitNote visit = VisitNote.where(id: id, patientUserId: Auth.userId(), status: NoteStatus.Signed).firstOrFail();
-            return NoteView { visit: visit, text: visit.note };
+            return NoteView { visit, text: visit.note };
         }
 
         @path('/prescriptions')
@@ -382,10 +364,9 @@ service healthcare.RecordService('config/record-service.ccfg') : version('2.0.0'
         @path('/prescriptions/:id/refill')
         post requestRefill(UUID id) : auth(required, providers: [identity]) -> Prescription {
             let Prescription prescription = Prescription.where(id: id, patientUserId: Auth.userId()).firstOrFail();
-            if (prescription.refillsLeft == 0) {
-                throw NoRefillsLeftError();
-            }
-            prescription.refillsLeft = prescription.refillsLeft - 1;
+            ensure prescription.refillsLeft != 0 : NoRefillsLeftError();
+            let Int remainingRefills = prescription.refillsLeft - 1;
+            prescription.refillsLeft = remainingRefills;
             prescription.status = PrescriptionStatus.NotSent;
             prescription.save();
             sendToPharmacy(prescription, $"rx-{prescription.id}-refill-{prescription.refillsLeft}");

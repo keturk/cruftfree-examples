@@ -49,7 +49,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
 
     subscribe ListingEvents {
         // Anyone still going to see the home should hear about it before they arrive.
-        on ListingPriceChanged(UUID listingId, String title, Money oldPrice, Money newPrice) {
+        on ListingPriceChanged(listingId, title, newPrice) {
             let Array<viewingDb.Viewing> upcoming = viewingDb.Viewing
                 .where(listingId: listingId)
                 .whereIn(status: [ViewingStatus.Requested, ViewingStatus.Confirmed])

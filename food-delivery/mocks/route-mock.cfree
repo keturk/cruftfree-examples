@@ -31,10 +31,7 @@ service fooddelivery.RouteMock('config/mocks/route-mock.ccfg')
     }
 
     struct PlanRouteRequest {
-        Float fromLatitude;
-        Float fromLongitude;
-        Float toLatitude;
-        Float toLongitude;
+        from routeDb.PlannedRoute: fromLatitude, fromLongitude, toLatitude, toLongitude;
     }
 
     struct RoutePlan {
@@ -61,10 +58,7 @@ service fooddelivery.RouteMock('config/mocks/route-mock.ccfg')
             let Float distance = roadKm(request);
             let PlannedRoute created = PlannedRoute.create({
                 planId: $"route_{Random.string(24, '0123456789abcdef')}",
-                fromLatitude: request.fromLatitude,
-                fromLongitude: request.fromLongitude,
-                toLatitude: request.toLatitude,
-                toLongitude: request.toLongitude,
+                ...request { fromLatitude, fromLongitude, toLatitude, toLongitude },
                 distanceKm: distance,
                 minutes: Math.ceil(distance * MINUTES_PER_KM).toInteger()
             });

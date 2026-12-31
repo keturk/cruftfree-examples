@@ -35,15 +35,7 @@ config service healthcare.PatientService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -67,15 +59,5 @@ config service healthcare.PatientService {
       triggers = [];
     }
     replace rdbms patientDb from rdsPostgres(id: "f4c2356d-d373-4836-9a63-b75f60bbb3ec", database: "healthcare_patient", poolSize: 20, maxOverflow: 10);
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

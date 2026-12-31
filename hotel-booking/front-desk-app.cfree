@@ -125,7 +125,7 @@ app hotel.FrontDesk('config/front-desk-app.ccfg') : version('1.0.0') {
         data { rooms = StayService.DeskAPI.get.rooms() : poll(20s); }
 
         fn drop(UUID id, RoomCondition condition) {
-            StayService.DeskAPI.post.setCondition(id: id, request: ConditionRequest { condition: condition });
+            StayService.DeskAPI.post.setCondition(id: id, request: ConditionRequest { condition });
             rooms.refresh();
         }
 

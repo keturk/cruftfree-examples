@@ -85,10 +85,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
 
     struct ApplyRequest {
         UUID postingId;
-        String(200) candidateName;
-        Email candidateEmail;
-        Phone? candidatePhone;
-        Text coverNote;
+        from recruitDb.JobApplication: candidateName, candidateEmail, candidatePhone, coverNote;
     }
 
     /// All a candidate gets back, and all a reference number reveals.
@@ -121,12 +118,8 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
             || (to == ApplicationStatus.Rejected && from != ApplicationStatus.Hired);
     }
 
-    fn receiptOf(recruitDb.JobApplication application) -> ApplicationReceipt {
-        return ApplicationReceipt {
-            ...application,
-            reference: application.reference
-        };
-    }
+    fn receiptOf(recruitDb.JobApplication application) -> ApplicationReceipt =>
+        ApplicationReceipt { ...application, reference: application.reference };
 
     /// A signed offer. Each call below finds the first result if it already ran, so a failure half way
     /// is finished by the next run of the job.
@@ -168,19 +161,13 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
 
         @path('/applications')
         post apply(ApplyRequest request) : auth(public) -> ApplicationReceipt {
-            let JobPosting? posting = JobPosting.where(id: request.postingId, status: PostingStatus.Open).first();
-            if (posting == null) {
-                throw RoleClosedError();
-            }
+            let JobPosting posting = JobPosting.where(id: request.postingId, status: PostingStatus.Open).first() ?? throw RoleClosedError();
             return receiptOf(JobApplication.create({
                 jobPostingId: posting.id,
                 postingTitle: posting.title,
                 department: posting.department,
                 employmentType: posting.employmentType,
-                candidateName: request.candidateName,
-                candidateEmail: request.candidateEmail,
-                candidatePhone: request.candidatePhone,
-                coverNote: request.coverNote,
+                ...request { candidateName, candidateEmail, candidatePhone, coverNote },
                 reference: generateReference()
             }));
         }
@@ -224,9 +211,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
         @path('/applications/:id/move')
         post moveApplication(UUID id, MoveApplicationRequest request) : auth(required, providers: [identity], roles: [hr]) -> JobApplication {
             let JobApplication application = JobApplication.findOrFail(id);
-            if (!hrMayMove(application.status, request.status)) {
-                throw NoSuchMoveError();
-            }
+            ensure hrMayMove(application.status, request.status) : NoSuchMoveError();
             application.status = request.status;
             application.save();
             return application;
@@ -249,9 +234,7 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
         @path('/applications/offer')
         post makeOffer(MakeOfferRequest request) : auth(required, providers: [identity], roles: [hr]) -> JobApplication {
             let JobApplication application = JobApplication.findOrFail(request.id);
-            if (application.checkState != CheckState.Clear) {
-                throw CheckNotClearError();
-            }
+            ensure application.checkState == CheckState.Clear : CheckNotClearError();
             let Envelope envelope = SignatureProvider.SignatureAPI.post.sendEnvelope(SendEnvelopeRequest {
                 signerName: application.candidateName,
                 signerEmail: application.candidateEmail,

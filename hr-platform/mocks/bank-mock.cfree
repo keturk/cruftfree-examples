@@ -38,9 +38,7 @@ service hr.BankMock('config/mocks/bank-mock.ccfg')
 
     struct CreatePayoutRequest {
         String(34) accountNumber;
-        Money amount;
-        String(60) reference;
-        String(120) idempotencyKey;
+        from bankDb.BankPayout: amount, reference, idempotencyKey;
     }
 
     struct Payout {
@@ -49,9 +47,8 @@ service hr.BankMock('config/mocks/bank-mock.ccfg')
         String(200)? rejectionReason;
     }
 
-    fn answerOf(bankDb.BankPayout payout) -> Payout {
-        return Payout { id: payout.payoutId, status: payout.status, rejectionReason: payout.rejectionReason };
-    }
+    fn answerOf(bankDb.BankPayout payout) -> Payout =>
+        Payout { id: payout.payoutId, status: payout.status, rejectionReason: payout.rejectionReason };
 
     // The bank's public API: exactly the BankProvider contract.
     rest_api BankAPI : basePath('/v1'), rdbms(bankDb) {

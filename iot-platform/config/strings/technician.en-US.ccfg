@@ -20,9 +20,7 @@ config strings iot.Technician locale "en-US" {
     whereSubtitle   = "Every site.";
   }
   labels {
-    page.Queue     = "Queue";
     page.AlertPage = "Alert";
     page.Where     = "Sites";
-    page.NotFound  = "Not found";
   }
 }

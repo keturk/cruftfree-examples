@@ -18,8 +18,7 @@ config app cityservices.Operations {
   profile aws as "aws" extends base {
     web { domain { name = "operations.portalder.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
+
   profile production as "prod" extends base {
     web { port = 4300; }
   }

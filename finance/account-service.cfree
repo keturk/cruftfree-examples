@@ -143,17 +143,13 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
             }
             return Profile {
                 registered: true,
-                fullName: customer.fullName,
-                kycStatus: customer.kycStatus,
-                kycReason: customer.kycReason
+                ...customer { fullName, kycStatus, kycReason }
             };
         }
 
         @path('/register')
         post register(RegisterRequest request) : auth(required, providers: [identity]) -> Profile {
-            if (Customer.where(userId: Auth.userId()).first() != null) {
-                throw AlreadyRegisteredError();
-            }
+            ensure Customer.where(userId: Auth.userId()).first() == null : AlreadyRegisteredError();
             let Check check = runCheck(request);
             let Customer created = Customer.create({
                 userId: Auth.userId(),
@@ -179,13 +175,8 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
 
         @path('/accounts')
         post openAccount(OpenAccountRequest request) : auth(required, providers: [identity]) -> Account {
-            let Customer? customer = Customer.where(userId: Auth.userId()).first();
-            if (customer == null) {
-                throw NotRegisteredError();
-            }
-            if (customer.kycStatus != KycStatus.Clear) {
-                throw KycNotClearError();
-            }
+            let Customer customer = Customer.where(userId: Auth.userId()).first() ?? throw NotRegisteredError();
+            ensure customer.kycStatus == KycStatus.Clear : KycNotClearError();
             let Account created = Account.create({ accountNumber: generateAccountNumber(), customerName: customer.fullName, customerId: customer.id, type: request.type });
             dispatch AccountOpened(created.id, created.accountNumber, customer.userId, created.type);
             return created;

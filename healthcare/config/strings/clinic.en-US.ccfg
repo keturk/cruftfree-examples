@@ -72,18 +72,12 @@ config strings healthcare.Clinic locale "en-US" {
     textsSubtitle    = "Every text the clinic sent. None of them reached a phone.";
   }
   labels {
-    page.Today        = "Today";
-    page.Calendar     = "Calendar";
     page.WalkIn       = "Walk-in";
-    page.Patients     = "Patients";
-    page.Chart        = "Chart";
     page.Notes        = "Visit notes";
     page.NoteDetail   = "Visit note";
-    page.Billing      = "Billing";
     page.InsurerDesk  = "Insurer";
     page.PharmacyDesk = "Pharmacy";
     page.Texts        = "Texts sent";
-    page.NotFound     = "Not found";
     field.Patient.recordNumber = "Record";
     field.Patient.fullName     = "Name";
     field.Patient.dateOfBirth  = "Born";
@@ -97,14 +91,12 @@ config strings healthcare.Clinic locale "en-US" {
     field.InsuranceClaim.patientName = "Patient";
     field.InsuranceClaim.clinicianName = "Clinician";
     field.InsuranceClaim.billedAmount = "Billed";
-    field.InsuranceClaim.insurerPays = "Insurer pays";
     field.InsuranceClaim.patientOwes = "Patient pays";
     field.InsuranceClaim.reason = "Why";
     field.ReceivedClaim.createdAt = "Received";
     field.ReceivedClaim.claimNumber = "Claim";
     field.ReceivedClaim.memberId = "Member";
     field.ReceivedClaim.billedAmount = "Billed";
-    field.ReceivedClaim.insurerPays = "Insurer pays";
     field.ReceivedClaim.patientOwes = "Patient pays";
     field.Member.memberId      = "Member";
     field.Member.memberName    = "Name";

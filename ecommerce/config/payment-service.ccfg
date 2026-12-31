@@ -136,27 +136,11 @@
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
   profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-
     replicas = 2;
   }
 
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     // Consumers run as SQS-triggered Lambdas: the `mq` topics cross service
     // boundaries, which on AWS means SNS/SQS, and no language target runs an
     // SQS pubsub consumer inside the service process.
@@ -192,9 +176,6 @@
   }
 
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     // Consumers run inside the web app, not in separate compute.
     runtime { consumers = "in-process"; }
 
@@ -231,9 +212,6 @@
   }
 
   profile azureVm as "azvm" extends base {
-    alias env = "AZVM";
-    alias resource = "azvm";
-
     replace rdbms paymentDb {
       id = "5e69f2e0-30ab-47c0-b98b-fdc4c8ddc711";
       engine = "postgres";

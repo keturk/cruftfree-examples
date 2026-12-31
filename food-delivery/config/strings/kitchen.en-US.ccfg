@@ -34,14 +34,10 @@ config strings fooddelivery.Kitchen locale "en-US" {
     textsSubtitle      = "Every text the application sent. None of them reached a phone.";
   }
   labels {
-    page.Restaurants = "Restaurants";
-    page.Board       = "Board";
-    page.Dishes      = "Dishes";
     page.Road        = "On the road";
     page.Charges     = "Card charges";
     page.Routes      = "Routes planned";
     page.Texts       = "Texts sent";
-    page.NotFound    = "Not found";
     field.Restaurant.isOpen      = "Status";
     field.MenuItem.isAvailable   = "Status";
     field.Delivery.createdAt     = "Ready";
@@ -49,7 +45,6 @@ config strings fooddelivery.Kitchen locale "en-US" {
     field.Delivery.restaurantName = "Kitchen";
     field.Delivery.dropoffAddress = "Going to";
     field.Delivery.distanceKm    = "Kilometres";
-    field.Delivery.minutes       = "Minutes";
     field.CardCharge.createdAt   = "Charged";
     field.CardCharge.reference   = "Order";
     field.CardCharge.declineReason = "Why declined";

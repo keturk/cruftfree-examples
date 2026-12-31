@@ -128,7 +128,7 @@ service fooddelivery.RestaurantService('config/restaurant-service.ccfg') : versi
         get menu(UUID id) : auth(public) -> RestaurantMenu {
             let Restaurant restaurant = Restaurant.findOrFail(id);
             return RestaurantMenu {
-                restaurant: restaurant,
+                restaurant,
                 items: MenuItem.where(restaurantId: id, isAvailable: true).orderBy(section: asc).all()
             };
         }
@@ -161,12 +161,8 @@ service fooddelivery.RestaurantService('config/restaurant-service.ccfg') : versi
         get priceItem(UUID id) : auth(service, providers: [machine]) -> PricedItem {
             let MenuItem item = MenuItem.findOrFail(id);
             let Restaurant restaurant = Restaurant.findOrFail(item.restaurantId);
-            if (!item.isAvailable) {
-                throw ItemUnavailableError();
-            }
-            if (!restaurant.isOpen) {
-                throw RestaurantClosedError();
-            }
+            ensure item.isAvailable : ItemUnavailableError();
+            ensure restaurant.isOpen : RestaurantClosedError();
             return PricedItem {
                 menuItemId: item.id,
                 restaurantId: restaurant.id,

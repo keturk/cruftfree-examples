@@ -25,8 +25,7 @@ config app healthcare.Portal {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "portal.ferncrest.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
+
   profile production as "prod" extends base {
     web { port = 4200; }
   }

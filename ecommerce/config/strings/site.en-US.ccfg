@@ -30,9 +30,6 @@ config strings ecommerce.Site locale "en-US" {
     contactSent       = "Thank you. Your message is with us.";
   }
   labels {
-    page.Home          = "Home";
-    page.About         = "About";
-    page.Contact       = "Contact";
     page.ArticleDetail = "Article";
     page.Missing       = "Not found";
     field.ContactMessage.name = "Your name";

@@ -37,29 +37,19 @@ service blog.MailMock('config/mocks/mail-mock.ccfg')
 
     struct SendMailRequest {
         Email to;
-        String(200) subject;
-        Text body;
-        String(120) idempotencyKey;
+        from mailDb.SentMail: subject, body, idempotencyKey;
     }
 
     struct Mail {
         String(40) id;
         Email to;
-        String(200) subject;
-        MailStatus status;
-        DateTime createdAt;
+        from mailDb.SentMail: subject, status, createdAt;
     }
 
     /// An address on the mock's own bounce domain bounces, so a failed delivery can be shown.
     const BOUNCE_DOMAIN = "@bounce.example.com";
 
-    fn toMail(SentMail sent) -> Mail {
-        return Mail {
-            ...sent,
-            id: sent.messageId,
-            to: sent.recipient
-        };
-    }
+    fn toMail(SentMail sent) -> Mail => Mail { ...sent, id: sent.messageId, to: sent.recipient };
 
     // The provider's public API: exactly the MailProvider contract.
     rest_api MailAPI : basePath('/v1'), rdbms(mailDb) {

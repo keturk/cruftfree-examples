@@ -55,10 +55,7 @@ service iot.PagerMock('config/mocks/pager-mock.ccfg')
             }
             let SentPage created = SentPage.create({
                 pageId: $"pg_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                severity: request.severity,
-                title: request.title,
-                body: request.body
+                ...request { idempotencyKey, severity, title, body }
             });
             return PageAnswer { id: created.pageId, status: created.status };
         }

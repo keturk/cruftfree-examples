@@ -46,17 +46,10 @@ service blog.ModerationMock('config/mocks/moderation-mock.ccfg')
 
     struct CheckResult {
         String(40) id;
-        String(120) reference;
-        Verdict verdict;
-        String(200) reason;
+        from moderationDb.ModerationCheck: reference, verdict, reason;
     }
 
-    fn toResult(ModerationCheck check) -> CheckResult {
-        return CheckResult {
-            ...check,
-            id: check.checkId
-        };
-    }
+    fn toResult(ModerationCheck check) -> CheckResult => CheckResult { ...check, id: check.checkId };
 
     // The vendor's public API: exactly the ModerationProvider contract.
     rest_api ModerationAPI : basePath('/v1'), rdbms(moderationDb) {
@@ -85,8 +78,8 @@ service blog.ModerationMock('config/mocks/moderation-mock.ccfg')
                 checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
                 reference: request.reference,
                 content: request.content,
-                verdict: verdict,
-                reason: reason
+                verdict,
+                reason
             });
             return toResult(created);
         }

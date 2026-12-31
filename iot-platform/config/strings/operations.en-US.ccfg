@@ -62,17 +62,10 @@ config strings iot.Operations locale "en-US" {
     pagesSubtitle   = "Every page the application sent. Nobody's phone rang.";
   }
   labels {
-    page.Overview    = "Overview";
-    page.Sites       = "Sites";
-    page.Devices     = "Devices";
     page.DeviceDetail = "Device";
-    page.Alerts      = "Alerts";
-    page.Firmware    = "Firmware";
     page.RolloutDetailPage = "Rollout";
     page.Simulator   = "Simulated fleet";
-    page.Commands    = "Commands";
     page.Pages       = "Pages sent";
-    page.NotFound    = "Not found";
     field.Device.serialNumber = "Serial";
     field.Device.siteName = "Site";
     field.Device.firmwareVersion = "Firmware";

@@ -65,21 +65,21 @@ service taskapp.NoticeService('config/notice-service.ccfg') : version('2.0.0'), 
     pubsub mq { }
 
     subscribe ProjectEvents {
-        on MemberAdded(String projectName, String personName, String email, String addedBy) {
+        on MemberAdded(projectName, personName, email, addedBy) {
             tell(NoticeChannel.Email, email, $"You are on {projectName}", $"{addedBy} added {personName} to {projectName}.", $"member-{projectName}-{email}");
         }
     }
 
     subscribe TaskEvents {
-        on TaskAssigned(String number, String title, String projectName, String assigneeName, String assigneeEmail, String actorName) {
+        on TaskAssigned(number, title, projectName, assigneeName, assigneeEmail, actorName) {
             tell(NoticeChannel.Email, assigneeEmail, $"{number} is yours", $"{actorName} gave {assigneeName} {number}, {title}, on {projectName}.", $"assigned-{number}-{assigneeEmail}");
         }
 
-        on TaskFinished(String number, String title, String projectName, String channel, String actorName) {
+        on TaskFinished(number, title, channel, actorName) {
             tell(NoticeChannel.Chat, channel, $"{number} is done", $"{actorName} finished {number}: {title}", $"finished-{number}-{DateTime.now().format('YYYYMMDDHHmmss')}");
         }
 
-        on TaskOverdue(String number, String title, String projectName, String channel, String assigneeName) {
+        on TaskOverdue(number, title, channel, assigneeName) {
             tell(NoticeChannel.Chat, channel, $"{number} is overdue", $"{number} is overdue: {title}. It is with {assigneeName}.", $"overdue-{number}-{DateTime.now().format('YYYYMMDD')}");
         }
     }

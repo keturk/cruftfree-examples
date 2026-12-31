@@ -29,18 +29,18 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
     /// A product as a shopper reads it.
     struct ProductCard {
-        UUID id;
+        from productDb.Product: id;
         String name;
         String description;
         Money price;
-        Money? compareAtPrice;
+        from productDb.Product: compareAtPrice;
         Percentage discountPercent;
         Boolean inStock;
         Int inventory;
-        UUID categoryId;
+        from productDb.Product: categoryId;
         String categoryName;
         ProductArt art;
-        Array<String> tags;
+        from productDb.Product: tags;
     }
 
     struct CategoryCard {
@@ -67,9 +67,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
     struct AddReviewRequest {
         UUID productId;
-        Int rating;
-        String(200)? title;
-        String(2000)? body;
+        from docdb.ProductReview: rating, title, body;
     }
 
     struct CreateProductRequest {
@@ -211,7 +209,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
     // Stock moved. Going low opens an alert, and coming back closes it.
     subscribe ProductEvents {
-        on InventoryUpdated(UUID productId, Int oldQuantity, Int newQuantity) {
+        on InventoryUpdated(productId, newQuantity) {
             let StockAlert? open = productDb.StockAlert.where(productId: productId, isOpen: true).first();
             if (newQuantity > LOW_STOCK) {
                 if (open != null) {
@@ -223,7 +221,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
                 open.save();
             } else {
                 let Product product = productDb.Product.findOrFail(productId);
-                productDb.StockAlert.create({ productId: productId, productName: product.name, remaining: newQuantity });
+                productDb.StockAlert.create({ productId, productName: product.name, remaining: newQuantity });
             }
         }
     }
@@ -235,7 +233,8 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         transaction(productDb) {
             for reservation in held {
                 let Product product = productDb.Product.findOrFail(reservation.productId);
-                product.inventory = product.inventory + reservation.quantity;
+                let Int restoredStock = product.inventory + reservation.quantity;
+                product.inventory = restoredStock;
                 product.save();
                 reservation.status = outcome;
                 reservation.save();
@@ -245,14 +244,14 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
     // The order's own events settle the reservation, so nothing here calls OrderService.
     subscribe OrderEvents {
-        on OrderConfirmed(UUID orderId, String customerId, String customerName, UUID? paymentId, UUID reservationId, Address shippingAddress, Array<JSON> items, Decimal estimatedWeight) {
+        on OrderConfirmed(reservationId) {
             for reservation in productDb.InventoryReservation.where(reservationId: reservationId, status: ReservationStatus.Reserved).all() {
                 reservation.status = ReservationStatus.Confirmed;
                 reservation.save();
             }
         }
 
-        on OrderCancelled(UUID orderId, String reason, UUID reservationId) {
+        on OrderCancelled(reservationId) {
             releaseReservation(reservationId, ReservationStatus.Released);
         }
     }
@@ -295,29 +294,25 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
         @path('/categories')
         get categories() : auth(public) -> Array<CategoryCard> {
-            let Array<CategoryCard> cards = [];
-            for category in productDb.Category.orderBy(name: asc).all() {
-                cards.push(CategoryCard {
-                    ...category,
-                    description: category.description ?? "",
-                    products: productDb.Product.where(categoryId: category.id, status: ProductStatus.Active).count()
-                });
-            }
-            return cards;
+            return productDb.Category.orderBy(name: asc).all().map(category => CategoryCard {
+                ...category,
+                description: category.description ?? "",
+                products: productDb.Product.where(categoryId: category.id, status: ProductStatus.Active).count()
+            });
         }
 
         @path('/products')
         get products() : auth(public) -> Array<ProductCard> {
-            return cardsOf(productDb.Product.where(status: ProductStatus.Active).orderBy(name: asc).limit(60).all());
+            return cardsOf(productDb.Product.where(status: ProductStatus.Active)
+                .orderBy(name: asc)
+                .limit(60).all());
         }
 
         // A cart lives on the device, so it goes stale: a price moves, stock runs out, a product leaves the shop.
         // This corrects it. An order never trusts it either way, and looks every price up again.
         @path('/cart-check')
         post checkCart(CartCheckRequest request) : auth(public) -> CartCheck {
-            if (request.lines.length > 50) {
-                throw CartTooLongError();
-            }
+            ensure !(request.lines.length > 50) : CartTooLongError();
             let Array<CartLine> lines = [];
             let Boolean changed = false;
             for line in request.lines {
@@ -329,33 +324,37 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
                     if (quantity != line.quantity || product.price != line.unitPrice || product.name != line.name) {
                         changed = true;
                     }
-                    lines.push(CartLine { productId: product.id, name: product.name, unitPrice: product.price, quantity: quantity });
+                    lines.push(CartLine { productId: product.id, name: product.name, unitPrice: product.price, quantity });
                 }
             }
-            return CartCheck { lines: lines, changed: changed };
+            return CartCheck { lines, changed };
         }
 
         @path('/popular')
         get popular() : auth(public) -> Array<ProductCard> {
-            return cardsOf(productDb.Product.where(status: ProductStatus.Active).orderBy(viewCount: desc).limit(6).all());
+            return cardsOf(productDb.Product.where(status: ProductStatus.Active)
+                .orderBy(viewCount: desc)
+                .limit(6).all());
         }
 
         @path('/search/:query')
         get search(String query) : auth(public) -> Array<ProductCard> {
-            return cardsOf(productDb.Product.fulltext(query).where(status: ProductStatus.Active).limit(60).all());
+            return cardsOf(productDb.Product.fulltext(query)
+                .where(status: ProductStatus.Active)
+                .limit(60).all());
         }
 
         @path('/category/:categoryId')
         get inCategory(UUID categoryId) : auth(public) -> Array<ProductCard> {
-            return cardsOf(productDb.Product.where(categoryId: categoryId, status: ProductStatus.Active).orderBy(name: asc).all());
+            return cardsOf(productDb.Product.where(categoryId: categoryId, status: ProductStatus.Active)
+                .orderBy(name: asc)
+                .all());
         }
 
         @path('/products/:id')
         get product(UUID id) : auth(public) -> ProductCard {
             let Product product = productDb.Product.findOrFail(id);
-            if (product.status == ProductStatus.Draft) {
-                throw NotOnSaleError();
-            }
+            ensure product.status != ProductStatus.Draft : NotOnSaleError();
             redis.ProductViews.incr(id.toString());
             return cardOf(product);
         }
@@ -363,11 +362,14 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         @path('/products/:id/reviews')
         get reviews(UUID id) : auth(public) -> ReviewPage {
             let String productKey = id.toString();
-            let Array<ProductReview> found = docdb.ProductReview.where(productId: productKey).orderBy(createdAt: desc).limit(50).all();
+            let Array<ProductReview> found = docdb.ProductReview.where(productId: productKey)
+                .orderBy(createdAt: desc)
+                .limit(50)
+                .all();
             let Array<ReviewCard> cards = [];
             let Int total = 0;
             for review in found {
-                total = total + review.rating;
+                total += review.rating;
                 cards.push(ReviewCard {
                     ...review
                 });
@@ -381,24 +383,20 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
 
         @path('/reviews')
         post addReview(AddReviewRequest request) : auth(required, providers: [identity]) -> ReviewCard {
-            if (request.rating < 1 || request.rating > 5) {
-                throw BadRatingError();
-            }
+            ensure !(request.rating < 1) && !(request.rating > 5) : BadRatingError();
             let Product product = productDb.Product.findOrFail(request.productId);
             let DateTime now = DateTime.now();
             let String authorName = Auth.identity.fullName ?? "A customer";
             docdb.ProductReview.insert({
                 productId: product.id.toString(),
                 userId: Auth.userId(),
-                authorName: authorName,
-                rating: request.rating,
-                title: request.title,
-                body: request.body,
+                authorName,
+                ...request { rating, title, body },
                 createdAt: now
             });
             return ReviewCard {
                 ...request,
-                authorName: authorName,
+                authorName,
                 createdAt: now
             };
         }
@@ -414,11 +412,7 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         // Not a plain resource verb: creating a product also makes its slug and announces it.
         post createProduct(CreateProductRequest request) : auth(required, providers: [identity], roles: [admin]) -> productDb.Product {
             let Product product = productDb.Product.create({
-                name: request.name,
-                description: request.description,
-                price: request.price,
-                categoryId: request.categoryId,
-                inventory: request.inventory,
+                ...request { name, description, price, categoryId, inventory },
                 status: ProductStatus.Draft
             });
             product.generateSlug(request.name);
@@ -458,10 +452,8 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
         get catalogTree() : auth(required, providers: [identity], roles: [admin]) -> Array<CatalogNode> {
             let Array<CatalogNode> nodes = [];
             for category in productDb.Category.orderBy(name: asc).all() {
-                let Array<CatalogNode> products = [];
-                for product in productDb.Product.where(categoryId: category.id).orderBy(name: asc).all() {
-                    products.push(CatalogNode { name: product.name, count: product.inventory, children: [] });
-                }
+                let Array<CatalogNode> products = productDb.Product.where(categoryId: category.id).orderBy(name: asc).all()
+                    .map(product => CatalogNode { name: product.name, count: product.inventory, children: [] });
                 nodes.push(CatalogNode { name: category.name, count: products.length(), children: products });
             }
             return nodes;
@@ -485,13 +477,10 @@ service ecommerce.ProductService('config/product-service.ccfg') : version('2.0.0
             transaction(productDb) {
                 for item in request.items {
                     let Product product = productDb.Product.findOrFail(item.productId);
-                    if (product.status != ProductStatus.Active) {
-                        throw NotOnSaleError();
-                    }
-                    if (product.inventory < item.quantity) {
-                        throw InsufficientInventoryError();
-                    }
-                    product.inventory = product.inventory - item.quantity;
+                    ensure product.status == ProductStatus.Active : NotOnSaleError();
+                    let Int available = product.inventory;
+                    ensure !(available < item.quantity) : InsufficientInventoryError();
+                    product.inventory = available - item.quantity;
                     product.save();
                     productDb.InventoryReservation.create({
                         reservationId: request.reservationId,

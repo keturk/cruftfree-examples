@@ -30,9 +30,6 @@ config identity identity {
     }
   }
 
-  profile test as "test" extends base {
-  }
-
   // Entra ID opens no self-service registration, so on Azure an administrator creates or invites each
   // account.
   profile azure as "azure" extends base {
@@ -44,11 +41,5 @@ config identity identity {
       claimPath = "roles";
       guarantee = "optional";
     }
-  }
-
-  profile development as "dev" extends azure {
-  }
-
-  profile production as "prod" extends base {
   }
 }

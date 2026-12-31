@@ -18,11 +18,6 @@ config strings logistics.Tracking locale "en-US" {
   labels {
     page.Home     = "Track a parcel";
     page.Tracked  = "Your parcel";
-    page.NotFound = "Not found";
-    enum.ShipmentStatus.Booked = "Booked";
-    enum.ShipmentStatus.Planned = "Planned";
-    enum.ShipmentStatus.OutForDelivery = "Out for delivery";
-    enum.ShipmentStatus.Delivered = "Delivered";
     enum.ShipmentStatus.Failed = "Delivery failed";
     enum.ShipmentStatus.WithPartner = "With our partner";
   }

@@ -17,15 +17,6 @@ config extern blog.ModerationProvider {
     }
   }
 
-  profile test as "test" extends base {
-  }
-
   profile azure as "azure" extends base {
-  }
-
-  profile development as "dev" extends azure {
-  }
-
-  profile production as "prod" extends base {
   }
 }

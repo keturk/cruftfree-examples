@@ -31,15 +31,7 @@
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -64,13 +56,4 @@
     replace rdbms fleetDb from rdsPostgres(id: "d9cd4cf0-4e04-415d-a945-80f786704d5f", database: "logistics_fleet", poolSize: 20, maxOverflow: 10);
   }
 
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
 }

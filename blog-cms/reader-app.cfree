@@ -66,9 +66,9 @@ app blog.Reader('config/reader-app.ccfg') : version('2.0.0') {
         fn sendComment() {
             let SubmitCommentResponse answer = CommentService.CommentAPI.post.submit({
                 postId: id,
-                authorName: authorName,
-                authorEmail: authorEmail,
-                body: body
+                authorName,
+                authorEmail,
+                body
             });
             body = '';
             if (answer.visibleNow) {

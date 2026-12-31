@@ -34,10 +34,5 @@ config strings hr.Employee locale "en-US" {
     directorySubtitle = "Everyone at Alderbrook.";
   }
   labels {
-    page.Home      = "Home";
-    page.TimeOff   = "Time off";
-    page.Payslips  = "Payslips";
-    page.Directory = "Directory";
-    page.NotFound  = "Not found";
   }
 }

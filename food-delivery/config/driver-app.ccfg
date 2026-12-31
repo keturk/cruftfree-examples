@@ -26,8 +26,7 @@ config app fooddelivery.Driver {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "driver.saltbox.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
+
   profile production as "prod" extends base {
     web { port = 4400; }
   }

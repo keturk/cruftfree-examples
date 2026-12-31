@@ -103,7 +103,7 @@ app helpdesk.HelpCentre('config/help-app.ccfg') : version('1.0.0') {
         state Boolean voted = false;
 
         fn vote(Boolean helped) {
-            KnowledgeService.HelpAPI.post.vote(id: id, request: VoteRequest { helped: helped });
+            KnowledgeService.HelpAPI.post.vote(id: id, request: VoteRequest { helped });
             voted = true;
             Ui.toast(Msg.thanksForVote, tone: success);
         }
@@ -183,7 +183,7 @@ app helpdesk.HelpCentre('config/help-app.ccfg') : version('1.0.0') {
         }
 
         fn rate(Int score) {
-            TicketService.TicketAPI.post.rate(id: id, request: RateRequest { score: score });
+            TicketService.TicketAPI.post.rate(id: id, request: RateRequest { score });
             thread.refresh();
             Ui.toast(Msg.thanksForScore, tone: success);
         }

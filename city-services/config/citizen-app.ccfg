@@ -29,8 +29,7 @@ config app cityservices.Citizen {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "portalder.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
+
   profile production as "prod" extends base {
     web { port = 4200; }
   }

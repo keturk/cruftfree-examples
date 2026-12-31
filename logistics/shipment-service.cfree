@@ -141,7 +141,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
     fn advance(shipmentDb.Shipment shipment, ShipmentStatus status, String note) {
         shipment.status = status;
         shipment.save();
-        shipmentDb.TrackingEvent.create({ shipmentId: shipment.id, status: status, note: note });
+        shipmentDb.TrackingEvent.create({ shipmentId: shipment.id, status, note });
         // The key is made here, once, so a delivery the broker repeats finds the text it already sent.
         dispatch TextRecipient(shipment.trackingNumber, shipment.recipientPhone, $"{shipment.trackingNumber}-{Random.string(12, 'abcdefghijklmnopqrstuvwxyz0123456789')}", $"Quayline parcel {shipment.trackingNumber}: {note}");
     }
@@ -152,16 +152,14 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         try {
             return CarrierProvider.CarrierAPI.get.consignment(reference: reference);
         } catch (Exception e) {
-            Log.warn("Partner carrier did not answer", { reference: reference });
+            Log.warn("Partner carrier did not answer", { reference });
             return null;
         }
     }
 
     fn locate(String address, String city) -> GeocodedAddress {
-        let GeocodedAddress place = GeocodeProvider.GeocodeAPI.post.geocode(GeocodeRequest { address: address, city: city });
-        if (!place.found) {
-            throw AddressNotFoundError();
-        }
+        let GeocodedAddress place = GeocodeProvider.GeocodeAPI.post.geocode(GeocodeRequest { address, city });
+        ensure place.found : AddressNotFoundError();
         return place;
     }
 
@@ -228,7 +226,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         get detail(UUID id) : auth(required, providers: [identity], roles: [dispatcher]) -> ShipmentDetail {
             let Shipment shipment = Shipment.findOrFail(id);
             return ShipmentDetail {
-                shipment: shipment,
+                shipment,
                 point: GeoPoint { latitude: shipment.latitude, longitude: shipment.longitude },
                 events: TrackingEvent.where(shipmentId: id).orderBy(createdAt: desc).limit(100).all()
             };
@@ -239,13 +237,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
             let GeocodedAddress place = locate(request.recipientAddress, request.city);
             let Shipment created = Shipment.create({
                 trackingNumber: newTrackingNumber(),
-                shipperName: request.shipperName,
-                recipientName: request.recipientName,
-                recipientPhone: request.recipientPhone,
-                recipientAddress: request.recipientAddress,
-                city: request.city,
-                weightKg: request.weightKg,
-                promisedBy: request.promisedBy,
+                ...request { shipperName, recipientName, recipientPhone, recipientAddress, city, weightKg, promisedBy },
                 latitude: place.latitude,
                 longitude: place.longitude
             });
@@ -262,9 +254,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         @path('/parcel/:id/retry')
         post retry(UUID id) : auth(required, providers: [identity], roles: [dispatcher]) -> Shipment {
             let Shipment shipment = Shipment.findOrFail(id);
-            if (shipment.status != ShipmentStatus.Failed) {
-                throw WrongStepError();
-            }
+            ensure shipment.status == ShipmentStatus.Failed : WrongStepError();
             advance(shipment, ShipmentStatus.Booked, "We will try again");
             offerToRoutes(shipment);
             return shipment;
@@ -273,9 +263,7 @@ service logistics.ShipmentService('config/shipment-service.ccfg') : version('2.0
         @path('/parcel/:id/to-partner')
         post toPartner(UUID id) : auth(required, providers: [identity], roles: [dispatcher]) -> Shipment {
             let Shipment shipment = Shipment.findOrFail(id);
-            if (shipment.status != ShipmentStatus.Failed) {
-                throw WrongStepError();
-            }
+            ensure shipment.status == ShipmentStatus.Failed : WrongStepError();
             handToCarrier(shipment);
             return shipment;
         }

@@ -23,11 +23,8 @@ config strings fooddelivery.Customer locale "en-US" {
     progressTitle      = "Progress";
   }
   labels {
-    page.Restaurants = "Restaurants";
-    page.Menu        = "Menu";
     page.MyCart      = "Cart";
     page.MyOrders    = "Orders";
     page.OrderDetail = "Order";
-    page.NotFound    = "Not found";
   }
 }

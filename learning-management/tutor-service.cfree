@@ -89,7 +89,7 @@ service lms.TutorService('config/tutor-service.ccfg') : version('2.0.0'), descri
         tool offerRefund(UUID exchangeId, String(500) reason) -> RefundOffer : description('Ask an instructor to refund this student. Use it when the student wants their money back.'), approval {
             ensure reason.length >= 3;
             let tutorDb.TutorExchange exchange = tutorDb.TutorExchange.where(id: exchangeId, askedBy: Auth.userId()).firstOrFail();
-            EnrollmentService.EnrollmentInternalAPI.post.refund({ enrollmentId: exchange.enrollmentId, reason: reason });
+            EnrollmentService.EnrollmentInternalAPI.post.refund({ enrollmentId: exchange.enrollmentId, reason });
             exchange.refundStage = RefundStage.Granted;
             exchange.save();
             return { courseTitle: exchange.courseTitle, refunded: exchange.paid };
@@ -158,9 +158,7 @@ service lms.TutorService('config/tutor-service.ccfg') : version('2.0.0'), descri
             );
             let TutorExchange exchange = TutorExchange.create({
                 askedBy: Auth.userId(),
-                studentName: facts.studentName,
-                courseTitle: facts.courseTitle,
-                paid: facts.paid,
+                ...facts { studentName, courseTitle, paid },
                 question: request.question,
                 enrollmentId: request.enrollmentId
             });

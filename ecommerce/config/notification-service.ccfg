@@ -153,27 +153,11 @@
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
   profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-
     replicas = 2;
   }
 
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     // Consumers run as SQS-triggered Lambdas: the `mq` topics this service reads
     // cross service boundaries, which on AWS means SNS/SQS, and no language
     // target runs an SQS pubsub consumer inside the service process.
@@ -208,9 +192,6 @@
   }
 
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     replicas = 2;
     scaling {
       replicas {
@@ -241,9 +222,6 @@
   }
 
   profile azureVm as "azvm" extends base {
-    alias env = "AZVM";
-    alias resource = "azvm";
-
     replace rdbms notificationDb {
       id = "64704790-5f82-4b4e-8d2b-0dbc989dfd3f";
       engine = "postgres";

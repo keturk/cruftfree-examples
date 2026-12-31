@@ -17,14 +17,10 @@ config strings logistics.Driver locale "en-US" {
     missedDone      = "Noted. Dispatch will sort it out.";
   }
   labels {
-    page.MyRoutes = "My routes";
     page.RunRoute = "Route";
-    page.NotFound = "Not found";
     field.DeliveredRequest.deliveredTo = "Who signed for it";
     field.MissedRequest.reason = "What happened";
     enum.RouteStatus.Out = "Out on the road";
-    enum.StopStatus.OnTheRoad = "On the road";
-    enum.MissReason.NobodyHome = "Nobody home";
     enum.MissReason.AddressWrong = "The address is wrong";
     enum.MissReason.Refused = "They refused it";
     enum.MissReason.CouldNotReach = "I could not get there";

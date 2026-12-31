@@ -29,8 +29,6 @@ config app iot.Technician {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "technician.coldframe.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
   profile production as "prod" extends base {
     web { port = 4300; }
   }

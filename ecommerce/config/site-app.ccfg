@@ -18,8 +18,7 @@ config app ecommerce.Site {
   }
   // Loopback profiles are never indexed: `indexable` defaults to false, so a local or test
   // site says `noindex` and ships `Disallow: /`.
-  profile development as "dev" extends azure {
-  }
+
   profile test as "test" extends base {
     web { port = 4400; }
   }

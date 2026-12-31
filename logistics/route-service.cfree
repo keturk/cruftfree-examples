@@ -83,18 +83,18 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
 
     subscribe ShipmentEvents {
         // The same parcel comes back here after a failed attempt, and waits again.
-        on ShipmentBooked(UUID shipmentId, String trackingNumber, String recipientName, String address, String city, Float latitude, Float longitude, Float weightKg) {
+        on ShipmentBooked(shipmentId, trackingNumber, recipientName, address, city, latitude, longitude, weightKg) {
             let routeDb.Stop? known = routeDb.Stop.where(shipmentId: shipmentId).first();
             if (known == null) {
                 routeDb.Stop.create({
-                    shipmentId: shipmentId,
-                    trackingNumber: trackingNumber,
-                    recipientName: recipientName,
-                    address: address,
-                    city: city,
-                    weightKg: weightKg,
-                    latitude: latitude,
-                    longitude: longitude
+                    shipmentId,
+                    trackingNumber,
+                    recipientName,
+                    address,
+                    city,
+                    weightKg,
+                    latitude,
+                    longitude
                 });
             } else {
                 known.status = StopStatus.Waiting;
@@ -151,17 +151,13 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
         return Math.sqrt(northSouth * northSouth + eastWest * eastWest) * ROAD_FACTOR;
     }
 
-    fn pinOf(routeDb.Stop stop) -> StopPin {
-        return StopPin {
-            ...stop,
-            point: GeoPoint { latitude: stop.latitude, longitude: stop.longitude }
-        };
-    }
+    fn pinOf(routeDb.Stop stop) -> StopPin =>
+        StopPin { ...stop, point: GeoPoint { latitude: stop.latitude, longitude: stop.longitude } };
 
     fn viewOf(routeDb.DeliveryRoute route) -> RouteView {
         let Array<routeDb.Stop> stops = routeDb.Stop.where(routeId: route.id).orderBy(sequence: asc).limit(100).all();
         return RouteView {
-            route: route,
+            route,
             stops: stops.map(s => pinOf(s)),
             line: stops.map(s => GeoPoint { latitude: s.latitude, longitude: s.longitude })
         };
@@ -192,21 +188,15 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
 
     fn ownRoute(UUID id) -> routeDb.DeliveryRoute {
         let routeDb.DeliveryRoute route = routeDb.DeliveryRoute.findOrFail(id);
-        if (route.driverEmail.toString() != Auth.identity.email.toString()) {
-            throw NotYourRouteError();
-        }
+        ensure route.driverEmail.toString() == Auth.identity.email.toString() : NotYourRouteError();
         return route;
     }
 
     fn ownOpenStop(UUID id) -> routeDb.Stop {
         let routeDb.Stop stop = routeDb.Stop.findOrFail(id);
-        if (stop.routeId == null) {
-            throw NotYourRouteError();
-        }
+        ensure stop.routeId != null : NotYourRouteError();
         ownRoute(stop.routeId);
-        if (stop.status != StopStatus.OnTheRoad) {
-            throw StopNotOpenError();
-        }
+        ensure stop.status == StopStatus.OnTheRoad : StopNotOpenError();
         return stop;
     }
 
@@ -254,9 +244,7 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
             return DeliveryRoute.create({
                 name: request.name,
                 runsOn: request.runsOn,
-                driverName: assigned.driverName,
-                driverEmail: assigned.driverEmail,
-                vehicleName: assigned.vehicleName,
+                ...assigned { driverName, driverEmail, vehicleName },
                 vehicleId: request.vehicleId,
                 capacityKg: assigned.capacityKg
             });
@@ -268,15 +256,9 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
             transaction(routeDb) {
                 let DeliveryRoute route = DeliveryRoute.where(id: request.routeId).forUpdate().firstOrFail();
                 let Stop stop = Stop.where(id: request.stopId).forUpdate().firstOrFail();
-                if (route.status != RouteStatus.Draft) {
-                    throw RouteNotOpenError();
-                }
-                if (stop.status != StopStatus.Waiting) {
-                    throw StopTakenError();
-                }
-                if (route.loadKg + stop.weightKg > route.capacityKg) {
-                    throw OverCapacityError();
-                }
+                ensure route.status == RouteStatus.Draft : RouteNotOpenError();
+                ensure stop.status == StopStatus.Waiting : StopTakenError();
+                ensure !(route.loadKg + stop.weightKg > route.capacityKg) : OverCapacityError();
                 stop.routeId = route.id;
                 stop.status = StopStatus.Planned;
                 stop.sequence = route.stopCount + 1;
@@ -296,13 +278,9 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
         @path('/stops/:id/remove')
         post removeStop(UUID id) : auth(required, providers: [identity], roles: [dispatcher]) -> Stop {
             let Stop stop = Stop.findOrFail(id);
-            if (stop.routeId == null) {
-                throw RouteNotOpenError();
-            }
+            ensure stop.routeId != null : RouteNotOpenError();
             let DeliveryRoute route = DeliveryRoute.findOrFail(stop.routeId);
-            if (route.status != RouteStatus.Draft) {
-                throw RouteNotOpenError();
-            }
+            ensure route.status == RouteStatus.Draft : RouteNotOpenError();
             stop.routeId = null;
             stop.status = StopStatus.Waiting;
             stop.sequence = 0;
@@ -315,12 +293,8 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
         @path('/route/:id/send')
         post send(UUID id) : auth(required, providers: [identity], roles: [dispatcher]) -> DeliveryRoute {
             let DeliveryRoute route = DeliveryRoute.findOrFail(id);
-            if (route.status != RouteStatus.Draft) {
-                throw RouteNotOpenError();
-            }
-            if (route.stopCount == 0) {
-                throw EmptyRouteError();
-            }
+            ensure route.status == RouteStatus.Draft : RouteNotOpenError();
+            ensure route.stopCount != 0 : EmptyRouteError();
             route.status = RouteStatus.Out;
             route.save();
             let Array<Stop> stops = Stop.where(routeId: id).limit(100).all();

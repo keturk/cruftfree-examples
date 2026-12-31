@@ -85,8 +85,8 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
     }
 
     subscribe OrderEvents {
-        on OrderStatusChanged(UUID orderId, String orderNumber, String restaurantName, OrderStatus oldStatus, OrderStatus newStatus, String pickupAddress, Float pickupLatitude, Float pickupLongitude, String dropoffAddress, Float dropoffLatitude, Float dropoffLongitude) {
-            orderDb.OrderUpdate.create({ orderId: orderId, status: newStatus });
+        on OrderStatusChanged(orderId, orderNumber, newStatus) {
+            orderDb.OrderUpdate.create({ orderId, status: newStatus });
             let orderDb.Order? order = orderDb.Order.find(orderId);
             if (order != null) {
                 if (newStatus == OrderStatus.Cancelled) {
@@ -130,9 +130,9 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
     /// A text failing must not fail the change that caused it.
     fn textCustomer(Phone to, String key, String body) {
         try {
-            SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to: to, body: body, idempotencyKey: key });
+            SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to, body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Status text not sent", { key: key });
+            Log.warn("Status text not sent", { key });
         }
     }
 
@@ -147,7 +147,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
     fn subtotalOf(Array<orderDb.CartLine> lines) -> Money {
         let Money total = 0.00;
         for line in lines {
-            total = total + line.unitPrice * line.quantity;
+            total += line.unitPrice * line.quantity;
         }
         return total;
     }
@@ -165,27 +165,23 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         @path('/cart')
         get cart() : auth(required, providers: [identity]) -> Cart {
             let Array<CartLine> lines = CartLine.where(userId: Auth.userId()).all();
-            return Cart { lines: lines, subtotal: subtotalOf(lines) };
+            return Cart { lines, subtotal: subtotalOf(lines) };
         }
 
         @path('/cart/items')
         post addToCart(AddToCartRequest request) : auth(required, providers: [identity]) -> Cart {
             let PricedItem priced = RestaurantService.PricingAPI.get.priceItem(id: request.menuItemId);
             let Array<CartLine> existing = CartLine.where(userId: Auth.userId()).all();
-            if (existing.length > 0 && existing[0].restaurantId != priced.restaurantId) {
-                throw CartHasAnotherRestaurantError();
-            }
+            ensure !(existing.length > 0) || existing[0].restaurantId == priced.restaurantId
+                : CartHasAnotherRestaurantError();
             CartLine.create({
                 userId: Auth.userId(),
-                restaurantId: priced.restaurantId,
-                restaurantName: priced.restaurantName,
-                menuItemId: priced.menuItemId,
-                name: priced.name,
+                ...priced { restaurantId, restaurantName, menuItemId, name },
                 unitPrice: priced.price,
                 quantity: request.quantity
             });
             let Array<CartLine> lines = CartLine.where(userId: Auth.userId()).all();
-            return Cart { lines: lines, subtotal: subtotalOf(lines) };
+            return Cart { lines, subtotal: subtotalOf(lines) };
         }
 
         @path('/cart/items/:id/remove')
@@ -195,7 +191,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                 line.delete();
             }
             let Array<CartLine> lines = CartLine.where(userId: Auth.userId()).all();
-            return Cart { lines: lines, subtotal: subtotalOf(lines) };
+            return Cart { lines, subtotal: subtotalOf(lines) };
         }
 
         // The card is charged before the order exists, under a key held by the cart, so paying
@@ -203,9 +199,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         @path('/checkout')
         post checkout(CheckoutRequest request) : auth(required, providers: [identity]) -> Order {
             let Array<CartLine> lines = CartLine.where(userId: Auth.userId()).all();
-            if (lines.length == 0) {
-                throw EmptyCartError();
-            }
+            ensure lines.length != 0 : EmptyCartError();
             let PricedDelivery delivery = RestaurantService.PricingAPI.get.priceDelivery(restaurantId: lines[0].restaurantId, zoneId: request.zoneId);
             let Money subtotal = subtotalOf(lines);
             let Money total = subtotal + delivery.fee;
@@ -218,28 +212,23 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
                 // Per cart and per card: a retry cannot charge twice, and a declined card can be swapped for another.
                 idempotencyKey: $"cart-{lines[0].id}-{request.cardToken}"
             });
-            if (charge.status == ChargeStatus.Declined) {
-                throw CardDeclinedError();
-            }
+            ensure charge.status != ChargeStatus.Declined : CardDeclinedError();
             let Order created = Order.create({
-                orderNumber: orderNumber,
+                orderNumber,
                 userId: Auth.userId(),
                 restaurantId: lines[0].restaurantId,
-                restaurantName: delivery.restaurantName,
-                pickupAddress: delivery.pickupAddress,
-                pickupLatitude: delivery.pickupLatitude,
-                pickupLongitude: delivery.pickupLongitude,
+                ...delivery { restaurantName, pickupAddress, pickupLatitude, pickupLongitude },
                 dropoffAddress: $"{request.street}, {delivery.zoneName}",
                 dropoffLatitude: delivery.dropoffLatitude,
                 dropoffLongitude: delivery.dropoffLongitude,
                 phone: request.phone,
-                subtotal: subtotal,
+                subtotal,
                 deliveryFee: delivery.fee,
-                total: total,
+                total,
                 chargeId: charge.id
             });
             for line in lines {
-                OrderItem.create({ orderId: created.id, menuItemId: line.menuItemId, name: line.name, unitPrice: line.unitPrice, quantity: line.quantity });
+                OrderItem.create({ orderId: created.id, ...line { menuItemId, name, unitPrice, quantity } });
                 line.delete();
             }
             OrderUpdate.create({ orderId: created.id, status: OrderStatus.Placed });
@@ -255,7 +244,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         get myOrder(UUID id) : auth(required, providers: [identity]) -> OrderDetail {
             let Order order = Order.where(id: id, userId: Auth.userId()).firstOrFail();
             return OrderDetail {
-                order: order,
+                order,
                 items: OrderItem.where(orderId: id).all(),
                 history: OrderUpdate.where(orderId: id).orderBy(createdAt: asc).all()
             };
@@ -272,9 +261,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         @path('/:id/move')
         post moveOrder(UUID id, MoveOrderRequest request) : auth(required, providers: [identity], roles: [kitchen]) -> Order {
             let Order order = Order.findOrFail(id);
-            if (!kitchenMayMove(order.status, request.status)) {
-                throw NoSuchMoveError();
-            }
+            ensure kitchenMayMove(order.status, request.status) : NoSuchMoveError();
             order.status = request.status;
             order.save();
             return order;
@@ -291,9 +278,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         @path('/:id/out-for-delivery')
         post markOutForDelivery(UUID id) : auth(service, providers: [machine]) -> Order {
             let Order order = Order.findOrFail(id);
-            if (order.status != OrderStatus.ReadyForPickup) {
-                throw NoSuchMoveError();
-            }
+            ensure order.status == OrderStatus.ReadyForPickup : NoSuchMoveError();
             order.status = OrderStatus.OutForDelivery;
             order.save();
             return order;
@@ -302,9 +287,7 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
         @path('/:id/delivered')
         post markDelivered(UUID id) : auth(service, providers: [machine]) -> Order {
             let Order order = Order.findOrFail(id);
-            if (order.status != OrderStatus.OutForDelivery) {
-                throw NoSuchMoveError();
-            }
+            ensure order.status == OrderStatus.OutForDelivery : NoSuchMoveError();
             order.status = OrderStatus.Delivered;
             order.save();
             return order;

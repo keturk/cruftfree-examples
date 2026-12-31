@@ -22,9 +22,5 @@ config strings fooddelivery.Driver locale "en-US" {
     routeLine       = "About {minutes} minutes by road";
   }
   labels {
-    page.Waiting  = "Waiting";
-    page.Mine     = "Mine";
-    page.Route    = "Route";
-    page.NotFound = "Not found";
   }
 }

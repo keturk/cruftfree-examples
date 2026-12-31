@@ -53,23 +53,18 @@ service ecommerce.CarrierMock('config/mocks/carrier-mock.ccfg')
     }
 
     struct CreateConsignmentRequest {
-        String(20) trackingNumber;
-        String(200) recipientName;
-        String(100) city;
-        String(2) country;
-        Float weightKg;
-        String(120) idempotencyKey;
+        from carrierDb.CarrierConsignment: trackingNumber, recipientName, city, country, weightKg, idempotencyKey;
     }
 
     struct Consignment {
-        String(40) reference;
-        ConsignmentStatus status;
-        String(100) location;
+        from carrierDb.CarrierConsignment: reference, status, location;
     }
 
-    fn answerOf(carrierDb.CarrierConsignment row) -> Consignment {
-        return Consignment { reference: row.reference, status: row.status, location: row.location };
-    }
+    fn answerOf(carrierDb.CarrierConsignment row) -> Consignment => Consignment { ...row {
+        reference,
+        status,
+        location
+    } };
 
     // The vendor's public API: exactly the CarrierProvider contract.
     rest_api CarrierAPI : basePath('/v1'), rdbms(carrierDb) {
@@ -80,11 +75,7 @@ service ecommerce.CarrierMock('config/mocks/carrier-mock.ccfg')
                 return answerOf(existing);
             }
             let CarrierConsignment created = CarrierConsignment.create({
-                trackingNumber: request.trackingNumber,
-                recipientName: request.recipientName,
-                city: request.city,
-                country: request.country,
-                weightKg: request.weightKg,
+                ...request { trackingNumber, recipientName, city, country, weightKg },
                 reference: $"cons_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey
             });
@@ -93,22 +84,14 @@ service ecommerce.CarrierMock('config/mocks/carrier-mock.ccfg')
 
         @path('/consignments/:reference')
         get consignment(String reference) : auth(required, providers: [carrierKeys]) -> Consignment {
-            let CarrierConsignment? row = CarrierConsignment.where(reference: reference).first();
-            if (row == null) {
-                throw NoSuchConsignmentError();
-            }
+            let CarrierConsignment row = CarrierConsignment.where(reference: reference).first() ?? throw NoSuchConsignmentError();
             return answerOf(row);
         }
 
         @path('/consignments/:reference/cancel')
         post cancelConsignment(String reference) : auth(required, providers: [carrierKeys]) -> Consignment {
-            let CarrierConsignment? row = CarrierConsignment.where(reference: reference).first();
-            if (row == null) {
-                throw NoSuchConsignmentError();
-            }
-            if (row.status != ConsignmentStatus.Accepted && row.status != ConsignmentStatus.Cancelled) {
-                throw AlreadyPickedUpError();
-            }
+            let CarrierConsignment row = CarrierConsignment.where(reference: reference).first() ?? throw NoSuchConsignmentError();
+            ensure row.status == ConsignmentStatus.Accepted || row.status == ConsignmentStatus.Cancelled : AlreadyPickedUpError();
             row.status = ConsignmentStatus.Cancelled;
             row.location = "Wrenwood warehouse, Leeds";
             row.save();

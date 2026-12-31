@@ -45,15 +45,7 @@ config service helpdesk.NoticeService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     // Consumers run inside the web app, not in separate compute.
     runtime { consumers = "in-process"; }
 
@@ -67,15 +59,5 @@ config service helpdesk.NoticeService {
     }
     replace rdbms noticeDb from azurePostgres(id: "c3e91f0a-7d26-4b84-95e1-4f8a2b6d7c35", database: "helpdesk_notice", poolSize: 20, maxOverflow: 10);
     replace pubsub mq from azureEventHubs();
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

@@ -89,19 +89,13 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
             }
             return answerOf(GatewayCommand.create({
                 commandId: $"cmd_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                serialNumber: request.serialNumber,
-                kind: request.kind,
-                firmwareVersion: request.firmwareVersion
+                ...request { idempotencyKey, serialNumber, kind, firmwareVersion }
             }));
         }
 
         @path('/commands/:id')
         get commandById(String id) : auth(required, providers: [fleetKeys]) -> DeviceCommand {
-            let GatewayCommand? command = GatewayCommand.where(commandId: id).first();
-            if (command == null) {
-                throw NoSuchCommandError();
-            }
+            let GatewayCommand command = GatewayCommand.where(commandId: id).first() ?? throw NoSuchCommandError();
             return answerOf(command);
         }
     }
@@ -173,7 +167,7 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
                 try {
                     TelemetryService.SimulatorIngestAPI.post.simulatedReading({
                         serialNumber: device.serialNumber,
-                        temperature: temperature,
+                        temperature,
                         humidity: Random.float(40.0, 60.0),
                         batteryPercent: Random.int(80, 100)
                     });

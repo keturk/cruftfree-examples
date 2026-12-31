@@ -40,12 +40,9 @@ module cityservices.common {
     }
 
     /// The reference a resident quotes: today's date and a random part nobody can guess.
-    fn generateRequestNumber() -> String {
-        return $"SR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789')}";
-    }
+    fn generateRequestNumber() -> String =>
+        $"SR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789')}";
 
     /// A point as PostGIS reads it: longitude first.
-    fn pointWkt(Float latitude, Float longitude) -> String {
-        return $"POINT({longitude} {latitude})";
-    }
+    fn pointWkt(Float latitude, Float longitude) -> String => $"POINT({longitude} {latitude})";
 }

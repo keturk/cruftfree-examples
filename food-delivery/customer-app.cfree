@@ -16,7 +16,7 @@ app fooddelivery.Customer('config/customer-app.ccfg') : version('2.0.0') {
     }
 
     fn addToCart(UUID menuItemId) {
-        OrderService.CustomerAPI.post.addToCart({ menuItemId: menuItemId, quantity: 1 });
+        OrderService.CustomerAPI.post.addToCart({ menuItemId, quantity: 1 });
         Ui.toast(Msg.added, tone: success);
     }
 

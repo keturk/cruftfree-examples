@@ -38,9 +38,7 @@ service hr.CheckMock('config/mocks/check-mock.ccfg')
     }
 
     struct StartCheckRequest {
-        String(200) candidateName;
-        Email candidateEmail;
-        String(120) idempotencyKey;
+        from checkDb.VendorCheck: candidateName, candidateEmail, idempotencyKey;
     }
 
     struct BackgroundCheck {
@@ -48,9 +46,8 @@ service hr.CheckMock('config/mocks/check-mock.ccfg')
         CheckOutcome outcome;
     }
 
-    fn answerOf(checkDb.VendorCheck check) -> BackgroundCheck {
-        return BackgroundCheck { id: check.checkId, outcome: check.outcome };
-    }
+    fn answerOf(checkDb.VendorCheck check) -> BackgroundCheck =>
+        BackgroundCheck { id: check.checkId, outcome: check.outcome };
 
     // The vendor's public API: exactly the CheckProvider contract.
     rest_api CheckAPI : basePath('/v1'), rdbms(checkDb) {
@@ -62,18 +59,13 @@ service hr.CheckMock('config/mocks/check-mock.ccfg')
             }
             return answerOf(VendorCheck.create({
                 checkId: $"chk_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                candidateName: request.candidateName,
-                candidateEmail: request.candidateEmail
+                ...request { idempotencyKey, candidateName, candidateEmail }
             }));
         }
 
         @path('/checks/:id')
         get checkById(String id) : auth(required, providers: [checkKeys]) -> BackgroundCheck {
-            let VendorCheck? check = VendorCheck.where(checkId: id).first();
-            if (check == null) {
-                throw NoSuchCheckError();
-            }
+            let VendorCheck check = VendorCheck.where(checkId: id).first() ?? throw NoSuchCheckError();
             return answerOf(check);
         }
     }

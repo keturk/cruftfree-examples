@@ -14,8 +14,7 @@ config app fooddelivery.Kitchen {
   profile azure as "azure" extends base {
     web { domain { name = "kitchen.saltbox.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
+
   profile production as "prod" extends base {
     web { port = 4300; }
   }

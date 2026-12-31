@@ -23,7 +23,8 @@ service hotel.NoticeService('config/notice-service.ccfg') : version('1.0.0'), de
     }
 
     fn deliver(noticeDb.Notice notice) {
-        notice.attempts = notice.attempts + 1;
+        let Int attempts = notice.attempts + 1;
+        notice.attempts = attempts;
         try {
             EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest {
                 to: notice.recipient,
@@ -43,30 +44,30 @@ service hotel.NoticeService('config/notice-service.ccfg') : version('1.0.0'), de
         if (noticeDb.Notice.where(noticeKey: key).first() != null) {
             return;
         }
-        deliver(noticeDb.Notice.create({ recipient: recipient, subject: subject, body: body, noticeKey: key }));
+        deliver(noticeDb.Notice.create({ recipient, subject, body, noticeKey: key }));
     }
 
     // A service reads another service's topics through a pubsub block of its own.
     pubsub mq { }
 
     subscribe StayEvents {
-        on StayConfirmed(String code, String guestName, String guestEmail, String roomTypeName, String arrival, String departure, String total) {
+        on StayConfirmed(code, guestName, guestEmail, roomTypeName, arrival, departure, total) {
             tell(guestEmail, $"Your stay {code} is booked", $"Hello {guestName}. {roomTypeName}, from {arrival} to {departure}. We have taken {total}. Keep this code for the desk: {code}.", $"booked-{code}");
         }
 
-        on StayCancelled(String code, String guestEmail, String roomTypeName) {
+        on StayCancelled(code, guestEmail, roomTypeName) {
             tell(guestEmail, $"Your stay {code} is cancelled", $"Your {roomTypeName} is cancelled. Anything you paid is on its way back.", $"cancelled-{code}");
         }
 
-        on HoldLapsed(String code, String guestEmail, String roomTypeName) {
+        on HoldLapsed(code, guestEmail, roomTypeName) {
             tell(guestEmail, $"We let go of your {roomTypeName}", $"Your hold ran out before payment, so the room is back on sale. You have not been charged.", $"lapsed-{code}");
         }
 
-        on ArrivingTomorrow(String code, String guestName, String guestEmail, String roomTypeName) {
+        on ArrivingTomorrow(code, guestName, guestEmail, roomTypeName) {
             tell(guestEmail, $"See you tomorrow, {guestName}", $"Your {roomTypeName} will be ready from two o'clock. Your code is {code}.", $"tomorrow-{code}");
         }
 
-        on GuestLeft(String code, String guestName, String guestEmail) {
+        on GuestLeft(code, guestName, guestEmail) {
             tell(guestEmail, $"Thank you for staying, {guestName}", $"We hope to see you again. Your stay was {code}.", $"thanks-{code}");
         }
     }

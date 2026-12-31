@@ -17,7 +17,5 @@ module healthcare.common {
     }
 
     /// A record number a patient can read out at the front desk.
-    fn generateRecordNumber() -> String {
-        return $"FC-{Random.string(6, '0123456789')}";
-    }
+    fn generateRecordNumber() -> String => $"FC-{Random.string(6, '0123456789')}";
 }

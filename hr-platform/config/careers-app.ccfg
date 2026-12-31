@@ -14,8 +14,6 @@ config app hr.Careers {
   profile azure as "azure" extends base {
     web { domain { name = "careers.alderbrook.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
   profile production as "prod" extends base {
     web { port = 4400; }
   }

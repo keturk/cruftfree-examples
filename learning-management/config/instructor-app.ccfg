@@ -14,8 +14,6 @@ config app lms.Instructor {
   profile azure as "azure" extends base {
     web { domain { name = "instructors.larkhill.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
   profile production as "prod" extends base {
     web { port = 4300; }
   }

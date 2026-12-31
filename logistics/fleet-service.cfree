@@ -115,7 +115,7 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
 
         @path('/vans')
         post addVehicle(NewVehicle request) : auth(required, providers: [identity], roles: [dispatcher]) -> Vehicle {
-            return Vehicle.create({ name: request.name, registration: request.registration, capacityKg: request.capacityKg });
+            return Vehicle.create({ ...request { name, registration, capacityKg } });
         }
 
         @path('/drivers')
@@ -147,9 +147,8 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
         get assignment(UUID driverId, UUID vehicleId) : auth(service, providers: [machine]) -> Assignment {
             let Driver driver = Driver.findOrFail(driverId);
             let Vehicle vehicle = Vehicle.findOrFail(vehicleId);
-            if (driver.status != DriverStatus.Active || vehicle.status != VehicleStatus.InService) {
-                throw NotAvailableError();
-            }
+            ensure driver.status == DriverStatus.Active && vehicle.status == VehicleStatus.InService
+                : NotAvailableError();
             return Assignment { driverName: driver.name, driverEmail: driver.email, vehicleName: vehicle.name, capacityKg: vehicle.capacityKg };
         }
 

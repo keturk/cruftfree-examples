@@ -64,7 +64,7 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
 
     subscribe RequestEvents {
         // Texts the reporter, if they left a number. The key means a redelivered event sends once.
-        on RequestStatusChanged(UUID requestId, String requestNumber, RequestStatus oldStatus, RequestStatus newStatus) {
+        on RequestStatusChanged(requestId, requestNumber, newStatus) {
             let requestDb.ServiceRequest? request = requestDb.ServiceRequest.find(requestId);
             if (request != null && request.reporterPhone != null) {
                 textReporter(request.reporterPhone, $"status-{requestId}-{newStatus}", $"Port Alder 311: {requestNumber} is now {newStatus}.");
@@ -116,9 +116,9 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
     /// A text failing must not fail the change that caused it.
     fn textReporter(Phone to, String key, String body) {
         try {
-            SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to: to, body: body, idempotencyKey: key });
+            SmsProvider.SmsAPI.post.sendSms(SendSmsRequest { to, body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Status text not sent", { key: key });
+            Log.warn("Status text not sent", { key });
         }
     }
 
@@ -141,11 +141,7 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
         }
     }
 
-    fn viewOf(requestDb.ServiceRequest request) -> RequestView {
-        return RequestView {
-            ...request
-        };
-    }
+    fn viewOf(requestDb.ServiceRequest request) -> RequestView => RequestView { ...request };
 
     fn pinOf(requestDb.ServiceRequest request) -> RequestPin {
         return RequestPin {
@@ -155,12 +151,10 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
     }
 
     fn advance(requestDb.ServiceRequest request, RequestStatus expected, RequestStatus next, String note) {
-        if (request.status != expected) {
-            throw InvalidTransitionError();
-        }
+        ensure request.status == expected : InvalidTransitionError();
         request.status = next;
         request.save();
-        requestDb.RequestUpdate.create({ requestId: request.id, status: next, note: note });
+        requestDb.RequestUpdate.create({ requestId: request.id, status: next, note });
     }
 
     // What a resident can reach.
@@ -168,10 +162,7 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
         post report(ReportRequest request) : auth(public) -> RequestView {
             let ServiceRequest created = ServiceRequest.create({
                 requestNumber: generateRequestNumber(),
-                title: request.title,
-                description: request.description,
-                category: request.category,
-                address: request.address,
+                ...request { title, description, category, address },
                 reporterPhone: request.phone
             });
             RequestUpdate.create({ requestId: created.id, status: RequestStatus.Open, note: "Report received" });

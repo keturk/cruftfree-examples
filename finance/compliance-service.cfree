@@ -74,7 +74,7 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
     }
 
     fn audit(String action, String subject, String detail) {
-        complianceDb.AuditEvent.create({ action: action, subject: subject, detail: detail });
+        complianceDb.AuditEvent.create({ action, subject, detail });
     }
 
     // A service reads another service's topics through a pubsub block of its own.
@@ -85,27 +85,27 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
     }
 
     subscribe TransferEvents {
-        on TransferPosted(UUID transferId, String reference, UUID fromAccountId, Money amount, Boolean needsReview) {
+        on TransferPosted(reference, fromAccountId, amount, needsReview) {
             if (needsReview) {
                 complianceDb.ComplianceAlert.create({
                     type: AlertType.LargeTransfer,
                     severity: AlertSeverity.Medium,
                     subject: reference,
                     reason: "A transfer reached the review threshold.",
-                    amount: amount,
+                    amount,
                     accountId: fromAccountId
                 });
                 audit("alert.raised", reference, "Large transfer");
             }
         }
 
-        on TransferHeld(UUID transferId, String reference, UUID fromAccountId, Money amount, String reason) {
+        on TransferHeld(reference, fromAccountId, amount, reason) {
             complianceDb.ComplianceAlert.create({
                 type: AlertType.SanctionsHit,
                 severity: AlertSeverity.Critical,
                 subject: reference,
-                reason: reason,
-                amount: amount,
+                reason,
+                amount,
                 accountId: fromAccountId
             });
             audit("alert.raised", reference, reason);
@@ -113,11 +113,11 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
     }
 
     subscribe AccountEvents {
-        on AccountOpened(UUID accountId, String accountNumber, String ownerUserId, AccountType type) {
+        on AccountOpened(accountNumber, type) {
             audit("account.opened", accountNumber, $"Opened as {type}");
         }
 
-        on AccountStatusChanged(UUID accountId, String accountNumber, AccountStatus oldStatus, AccountStatus newStatus) {
+        on AccountStatusChanged(accountId, accountNumber, oldStatus, newStatus) {
             audit("account.status", accountNumber, $"{oldStatus} to {newStatus}");
             if (newStatus == AccountStatus.Frozen) {
                 complianceDb.ComplianceAlert.create({
@@ -125,7 +125,7 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
                     severity: AlertSeverity.Medium,
                     subject: accountNumber,
                     reason: "An officer froze this account.",
-                    accountId: accountId
+                    accountId
                 });
             }
         }
@@ -298,9 +298,7 @@ service finance.ComplianceService('config/compliance-service.ccfg') : version('2
         @path('/alerts/close')
         post closeAlert(CloseAlertRequest request) : auth(required, providers: [identity], roles: [officer]) -> ComplianceAlert {
             let ComplianceAlert alert = ComplianceAlert.findOrFail(request.alertId);
-            if (alert.status == AlertStatus.Closed) {
-                throw AlertAlreadyClosedError();
-            }
+            ensure alert.status != AlertStatus.Closed : AlertAlreadyClosedError();
             alert.status = AlertStatus.Closed;
             alert.reviewedBy = Auth.userId();
             alert.reviewNote = request.note;

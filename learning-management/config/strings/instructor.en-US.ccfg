@@ -51,16 +51,8 @@ config strings lms.Instructor locale "en-US" {
     modelSubtitle     = "Every move the mock model behind the tutor made.";
   }
   labels {
-    page.Dashboard    = "Dashboard";
-    page.Courses      = "Courses";
     page.CourseEditor = "Course";
-    page.Students     = "Students";
-    page.Refunds      = "Refunds";
     page.TutorLog     = "Tutor";
-    page.Charges      = "Charges";
-    page.Outbox       = "Outbox";
-    page.ModelTurns   = "Model turns";
-    page.NotFound     = "Not found";
     field.Course.lessonCount = "Lessons";
     field.Course.totalMinutes = "Minutes";
     field.Course.publishedAt = "Published";
@@ -78,8 +70,6 @@ config strings lms.Instructor locale "en-US" {
     field.CardCharge.declineReason = "Why declined";
     field.Outbound.createdAt = "When";
     field.ModelCall.createdAt = "When";
-    field.ModelCall.move = "Move";
-    field.ModelCall.detail = "Detail";
     filter.TurnList.move = "Move";
     filter.CourseList.title = "Title";
     filter.CourseList.status = "Status";

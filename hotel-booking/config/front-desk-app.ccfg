@@ -14,8 +14,6 @@ config app hotel.FrontDesk {
   profile aws as "aws" extends base {
     web { domain { name = "desk.marram.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
   profile production as "prod" extends base {
     web { port = 4300; }
   }

@@ -14,8 +14,7 @@ config app blog.Studio {
   profile azure as "azure" extends base {
     web { domain { name = "studio.fieldnotes.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
+
   profile production as "prod" extends base {
     web { port = 4300; }
   }

@@ -35,9 +35,7 @@ service hotel.EmailMock('config/mocks/email-mock.ccfg')
 
     struct SendEmailRequest {
         String(200) to;
-        String(200) subject;
-        String(2000) body;
-        String(120) idempotencyKey;
+        from emailDb.Outbound: subject, body, idempotencyKey;
     }
 
     struct Delivery {

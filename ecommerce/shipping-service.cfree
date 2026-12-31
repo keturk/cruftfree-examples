@@ -27,10 +27,9 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
     /// What anyone holding a tracking number can read, so it carries no name and no street.
     struct PublicTracking {
         String trackingNumber;
-        ShipmentStatus status;
+        from shippingDb.Shipment: status;
         String city;
-        DateTime? estimatedDelivery;
-        DateTime? actualDelivery;
+        from shippingDb.Shipment: estimatedDelivery, actualDelivery;
         Array<TrackingStep> steps;
     }
 
@@ -41,9 +40,9 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
     }
 
     struct CarrierWebhookRequest {
-        String trackingNumber;
+        String(20) trackingNumber;
         String eventCode;
-        String location;
+        String(200) location;
     }
 
     rdbms shippingDb {
@@ -132,10 +131,10 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
             return;
         }
         shippingDb.ShipmentEvent.create({
-            shipment: shipment,
+            shipment,
             timestamp: DateTime.now(),
-            status: status,
-            location: location
+            status,
+            location
         });
         shipment.status = status;
         if (status == ShipmentStatus.Delivered) {
@@ -157,18 +156,16 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
         return ShipmentStatus.Pending;
     }
 
-    fn deliveryDays(Address destination) -> Int {
-        return destination.country == "GB" ? 3 : 7;
-    }
+    fn deliveryDays(Address destination) -> Int => destination.country == "GB" ? 3 : 7;
 
     subscribe OrderEvents {
-        on OrderConfirmed(UUID orderId, String customerId, String customerName, UUID? paymentId, UUID reservationId, Address shippingAddress, Array<JSON> items, Decimal estimatedWeight) {
+        on OrderConfirmed(orderId, customerId, customerName, shippingAddress, items, estimatedWeight) {
             if (shippingDb.Shipment.where(orderId: orderId).first() != null) {
                 return;
             }
             let Shipment shipment = shippingDb.Shipment.create({
-                orderId: orderId,
-                customerId: customerId,
+                orderId,
+                customerId,
                 recipientName: customerName,
                 trackingNumber: generateTrackingNumber(),
                 destination: shippingAddress,
@@ -177,7 +174,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
             });
             for item in items {
                 shippingDb.ShipmentItem.create({
-                    shipment: shipment,
+                    shipment,
                     productId: item.productId,
                     quantity: item.quantity
                 });
@@ -193,7 +190,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
             shipment.carrierReference = booked.reference;
             shipment.save();
             shippingDb.ShipmentEvent.create({
-                shipment: shipment,
+                shipment,
                 timestamp: DateTime.now(),
                 status: ShipmentStatus.Pending,
                 location: booked.location
@@ -204,7 +201,7 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
 
         // A parcel still waiting at the warehouse is called off. One the carrier refuses has already gone, so it is
         // left to arrive, and the order stays cancelled either way.
-        on OrderCancelled(UUID orderId, String reason, UUID reservationId) {
+        on OrderCancelled(orderId) {
             let Shipment? shipment = shippingDb.Shipment.where(orderId: orderId).first();
             if (shipment != null && shipment.status == ShipmentStatus.Pending && shipment.carrierReference != null) {
                 try {
@@ -251,14 +248,12 @@ service ecommerce.ShippingService('config/shipping-service.ccfg') : version('2.0
         }
 
         fn trackingOf(shippingDb.Shipment shipment) -> PublicTracking {
-            let Array<TrackingStep> steps = [];
-            for event in shippingDb.ShipmentEvent.where(shipmentId: shipment.id).orderBy(timestamp: asc).all() {
-                steps.push(TrackingStep { status: event.status, location: event.location, at: event.timestamp });
-            }
+            let Array<TrackingStep> steps = shippingDb.ShipmentEvent.where(shipmentId: shipment.id).orderBy(timestamp: asc).all()
+                .map(event => TrackingStep { status: event.status, location: event.location, at: event.timestamp });
             return PublicTracking {
                 ...shipment,
                 city: shipment.destination.city,
-                steps: steps
+                steps
             };
         }
     }

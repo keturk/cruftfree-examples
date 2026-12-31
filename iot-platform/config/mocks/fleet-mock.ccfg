@@ -33,15 +33,7 @@ config service iot.FleetMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -61,13 +53,4 @@ config service iot.FleetMock {
     replace rdbms fleetDb from rdsPostgres(id: "d59fb636-3994-4c1c-ad9c-300b1638445d", database: "iot_fleet_mock");
   }
 
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
 }

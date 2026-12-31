@@ -18,8 +18,6 @@ config app logistics.Dispatch {
   profile aws as "aws" extends base {
     web { domain { name = "dispatch.quayline.example.com"; } }
   }
-  profile development as "dev" extends aws {
-  }
   profile production as "prod" extends base {
     web { port = 4300; }
   }

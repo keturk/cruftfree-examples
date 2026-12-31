@@ -42,24 +42,22 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
     fn addToCart(UUID productId, String name, Money unitPrice, Int quantity) {
         for line in cart {
             if (line.productId == productId) {
-                line.quantity = line.quantity + quantity;
+                line.quantity += quantity;
                 Ui.toast(Msg.quantityUpdated, tone: success);
                 return;
             }
         }
-        cart = cart.append({ productId: productId, name: name, unitPrice: unitPrice, quantity: quantity });
+        cart = cart.append({ productId, name, unitPrice, quantity });
         Ui.toast(Msg.addedToCart, tone: success);
     }
 
     fn cartCount() -> Int {
         let Int total = 0;
-        for line in cart { total = total + line.quantity; }
+        for line in cart { total += line.quantity; }
         return total;
     }
 
-    fn orderLines() -> Array<OrderLineInput> {
-        return cart.map(line => OrderLineInput { productId: line.productId, quantity: line.quantity });
-    }
+    fn orderLines() -> Array<OrderLineInput> => cart.map(line => OrderLineInput { productId: line.productId, quantity: line.quantity });
 
     layout Shop : default {
         nav {
@@ -218,8 +216,8 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
         }
         state Int quantity = 1;
 
-        fn increment() { if (quantity < 10) { quantity = quantity + 1; } }
-        fn decrement() { if (quantity > 1) { quantity = quantity - 1; } }
+        fn increment() { if (quantity < 10) { quantity += 1; } }
+        fn decrement() { if (quantity > 1) { quantity -= 1; } }
 
         // Anyone can read this page, so it reaches no route that needs a sign-in. The next page does.
         fn writeReview() {
@@ -315,7 +313,7 @@ app ecommerce.Storefront('config/storefront-app.ccfg') : version('2.0.0') {
         fn subtotal() -> Money {
             let Money sum = 0;
             for line in cart {
-                sum = sum + line.unitPrice * line.quantity;
+                sum += line.unitPrice * line.quantity;
             }
             return sum;
         }

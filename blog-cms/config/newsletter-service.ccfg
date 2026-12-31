@@ -43,15 +43,7 @@ config service blog.NewsletterService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     // Consumers run inside the web app, not in separate compute.
     runtime { consumers = "in-process"; }
 
@@ -65,15 +57,5 @@ config service blog.NewsletterService {
     }
     replace rdbms newsletterDb from azurePostgres(id: "a4d9c6e8-1b2f-4c3d-8e7f-90a1b2c3d4e5", database: "blog_newsletter", poolSize: 20, maxOverflow: 10);
     replace pubsub mq from azureEventHubs();
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

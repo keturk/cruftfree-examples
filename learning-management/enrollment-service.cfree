@@ -128,17 +128,16 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
     /// Mail is a courtesy here. A vendor outage must not undo an enrollment that has been paid for.
     fn sendMail(String to, String subject, String body, String key) {
         try {
-            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to: to, subject: subject, body: body, idempotencyKey: key });
+            EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to, subject, body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Email not sent", { key: key });
+            Log.warn("Email not sent", { key });
         }
     }
 
     fn enrollmentOfCaller(UUID id) -> enrollmentDb.Enrollment {
-        let enrollmentDb.Enrollment? found = enrollmentDb.Enrollment.where(id: id, studentEmail: Auth.identity.email.toString()).first();
-        if (found == null) {
-            throw NotYoursError();
-        }
+        let enrollmentDb.Enrollment found =
+            enrollmentDb.Enrollment.where(id: id, studentEmail: Auth.identity.email.toString()).first()
+            ?? throw NotYoursError();
         return found;
     }
 
@@ -151,9 +150,8 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
         @path('/enroll')
         post enroll(EnrollRequest request) : auth(required, providers: [identity]) -> Enrollment {
             let String email = Auth.identity.email.toString();
-            if (Enrollment.where(studentEmail: email, courseId: request.courseId).first() != null) {
-                throw AlreadyEnrolledError();
-            }
+            ensure Enrollment.where(studentEmail: email, courseId: request.courseId).first() == null
+                : AlreadyEnrolledError();
             let CourseCard course = CourseService.CourseInternalAPI.get.card(id: request.courseId);
             let Charge charge = PaymentProvider.PaymentAPI.post.createCharge(CreateChargeRequest {
                 cardToken: request.card == TestCard.CardThatPays ? "tok_visa" : "tok_declined",
@@ -162,9 +160,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
                 reference: course.title,
                 idempotencyKey: $"enroll-{email}-{request.courseId}"
             });
-            if (charge.status == ChargeStatus.Declined) {
-                throw CardDeclinedError();
-            }
+            ensure charge.status != ChargeStatus.Declined : CardDeclinedError();
             let Enrollment created = Enrollment.create({
                 courseId: course.id,
                 courseTitle: course.title,
@@ -185,7 +181,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
             let Array<LessonOutline> outline = CourseService.CourseInternalAPI.get.outline(courseId: enrollment.courseId);
             let Array<PassedLesson> passed = PassedLesson.where(enrollmentId: id).limit(500).all();
             return Journey {
-                enrollment: enrollment,
+                enrollment,
                 steps: outline.map(l => LessonStep {
                     ...l,
                     lessonId: l.id,
@@ -238,14 +234,10 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
     rest_api EnrollmentInternalAPI : basePath('/api/v1/internal/enrollments'), rdbms(enrollmentDb) {
         @path('/:id/facts')
         get factsFor(UUID id, String studentEmail) : auth(service, providers: [machine]) -> EnrollmentFacts {
-            let Enrollment? enrollment = Enrollment.where(id: id, studentEmail: studentEmail).first();
-            if (enrollment == null) {
-                throw NotYoursError();
-            }
+            let Enrollment enrollment =
+                Enrollment.where(id: id, studentEmail: studentEmail).first() ?? throw NotYoursError();
             return EnrollmentFacts {
-                studentName: enrollment.studentName,
-                courseTitle: enrollment.courseTitle,
-                paid: enrollment.paid
+                ...enrollment { studentName, courseTitle, paid }
             };
         }
 
@@ -257,9 +249,7 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
             if (enrollment.status == EnrollmentStatus.Refunded) {
                 return RefundDone { status: enrollment.status };
             }
-            if (enrollment.chargeId == null) {
-                throw NotRefundableError();
-            }
+            ensure enrollment.chargeId != null : NotRefundableError();
             PaymentProvider.PaymentAPI.post.refundCharge(RefundChargeRequest { chargeId: enrollment.chargeId, idempotencyKey: $"refund-{enrollment.id}" });
             enrollment.status = EnrollmentStatus.Refunded;
             enrollment.refundReason = request.reason;

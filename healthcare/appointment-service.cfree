@@ -73,15 +73,11 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
     }
 
     struct BookVisitRequest {
-        UUID slotId;
-        VisitKind kind;
-        String(300) reason;
+        from appointmentDb.Appointment: slotId, kind, reason;
     }
 
     struct BookWalkInRequest {
-        UUID patientId;
-        UUID slotId;
-        String(300) reason;
+        from appointmentDb.Appointment: patientId, slotId, reason;
     }
 
     struct MoveVisitRequest {
@@ -105,29 +101,23 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
     fn takeSlot(UUID slotId, UUID patientId, String? patientUserId, String patientName, VisitKind kind, String reason) -> appointmentDb.Appointment {
         transaction(appointmentDb) {
             let appointmentDb.OpenSlot slot = appointmentDb.OpenSlot.where(id: slotId).forUpdate().firstOrFail();
-            if (slot.isTaken) {
-                throw SlotTakenError();
-            }
-            if (slot.startsAt < DateTime.now()) {
-                throw SlotPastError();
-            }
+            ensure !(slot.isTaken) : SlotTakenError();
+            ensure !(slot.startsAt < DateTime.now()) : SlotPastError();
             let appointmentDb.Clinician clinician = appointmentDb.Clinician.findOrFail(slot.clinicianId);
             slot.isTaken = true;
             slot.save();
             return appointmentDb.Appointment.create({
                 startsAt: slot.startsAt,
                 endsAt: slot.endsAt,
-                patientId: patientId,
-                patientUserId: patientUserId,
-                patientName: patientName,
+                patientId,
+                patientUserId,
+                patientName,
                 clinicianId: clinician.id,
                 clinicianName: clinician.name,
-                specialty: clinician.specialty,
-                room: clinician.room,
-                visitCharge: clinician.visitCharge,
+                ...clinician { specialty, room, visitCharge },
                 slotId: slot.id,
-                kind: kind,
-                reason: reason
+                kind,
+                reason
             });
         }
     }
@@ -176,12 +166,8 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
         @path('/visits/:id/cancel')
         post cancelMine(UUID id) : auth(required, providers: [identity]) -> Appointment {
             let Appointment visit = Appointment.where(id: id, patientUserId: Auth.userId()).firstOrFail();
-            if (visit.status != AppointmentStatus.Booked) {
-                throw NoSuchMoveError();
-            }
-            if (visit.startsAt < DateTime.now().addHours(2)) {
-                throw TooLateToCancelError();
-            }
+            ensure visit.status == AppointmentStatus.Booked : NoSuchMoveError();
+            ensure !(visit.startsAt < DateTime.now().addHours(2)) : TooLateToCancelError();
             visit.status = AppointmentStatus.Cancelled;
             visit.save();
             freeSlot(visit);
@@ -232,9 +218,7 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
         @path('/:id/move')
         post moveVisit(UUID id, MoveVisitRequest request) : auth(required, providers: [identity], roles: [clinician, frontDesk]) -> Appointment {
             let Appointment visit = Appointment.findOrFail(id);
-            if (!deskMayMove(visit.status, request.status)) {
-                throw NoSuchMoveError();
-            }
+            ensure deskMayMove(visit.status, request.status) : NoSuchMoveError();
             visit.status = request.status;
             visit.save();
             if (request.status == AppointmentStatus.Cancelled) {
@@ -298,7 +282,7 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
                             appointmentDb.OpenSlot.create({
                                 clinicianId: clinician.id,
                                 clinicianName: clinician.name,
-                                startsAt: startsAt,
+                                startsAt,
                                 endsAt: startsAt.addMinutes(30)
                             });
                         }

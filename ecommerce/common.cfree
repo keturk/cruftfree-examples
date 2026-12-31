@@ -5,9 +5,7 @@ module ecommerce.common {
     trait Inventoried {
         Int inventory : min(0) = 0;
 
-        fn hasStock() -> Boolean {
-            return inventory > 0;
-        }
+        fn hasStock() -> Boolean => inventory > 0;
     }
 
     /// A price, and the higher price it is reduced from, if it is.
@@ -15,9 +13,7 @@ module ecommerce.common {
         Money price : positive;
         Money? compareAtPrice;
 
-        fn hasDiscount() -> Boolean {
-            return compareAtPrice != null && compareAtPrice > price;
-        }
+        fn hasDiscount() -> Boolean => compareAtPrice != null && compareAtPrice > price;
 
         fn getDiscountPercent() -> Percentage {
             if (!hasDiscount()) { return 0; }
@@ -36,7 +32,7 @@ module ecommerce.common {
     /// what and how many, and the server looks the price up again.
     struct CartLine {
         UUID productId;
-        String name;
+        String(200) name;
         Money unitPrice;
         Int quantity;
     }
@@ -57,15 +53,9 @@ module ecommerce.common {
         Kitchen
     }
 
-    fn generateOrderNumber() -> String {
-        return $"WW-{DateTime.now().format('yyMMDD')}-{Random.string(6, '0123456789')}";
-    }
+    fn generateOrderNumber() -> String => $"WW-{DateTime.now().format('yyMMDD')}-{Random.string(6, '0123456789')}";
 
-    fn generateTransactionId() -> String {
-        return $"TXN-{DateTime.now().format('YYYYMMDDHHmmss')}-{Random.string(8, '0123456789ABCDEF')}";
-    }
+    fn generateTransactionId() -> String => $"TXN-{DateTime.now().format('YYYYMMDDHHmmss')}-{Random.string(8, '0123456789ABCDEF')}";
 
-    fn generateTrackingNumber() -> String {
-        return $"WWT{Random.string(10, '0123456789')}";
-    }
+    fn generateTrackingNumber() -> String => $"WWT{Random.string(10, '0123456789')}";
 }

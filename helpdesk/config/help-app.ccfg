@@ -14,8 +14,6 @@ config app helpdesk.HelpCentre {
   profile azure as "azure" extends base {
     web { domain { name = "help.lanternpost.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
   profile production as "prod" extends base {
     web { port = 4200; }
   }

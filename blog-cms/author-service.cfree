@@ -76,11 +76,7 @@ service blog.AuthorService('config/author-service.ccfg') : version('2.0.0'), des
         URL? avatarUrl;
     }
 
-    fn toCard(authorDb.Author author) -> AuthorCard {
-        return AuthorCard {
-            ...author
-        };
-    }
+    fn toCard(authorDb.Author author) -> AuthorCard => AuthorCard { ...author };
 
     rest_api AuthorAPI : basePath('/api/v1/authors'), rdbms(authorDb) {
         // Public: the people behind the articles, with nothing personal in the answer.

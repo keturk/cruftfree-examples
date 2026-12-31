@@ -61,18 +61,18 @@ service fooddelivery.DeliveryService('config/delivery-service.ccfg') : version('
 
     subscribe OrderEvents {
         // A route vendor failing must not lose the delivery, so it is created either way.
-        on OrderStatusChanged(UUID orderId, String orderNumber, String restaurantName, OrderStatus oldStatus, OrderStatus newStatus, String pickupAddress, Float pickupLatitude, Float pickupLongitude, String dropoffAddress, Float dropoffLatitude, Float dropoffLongitude) {
+        on OrderStatusChanged(orderId, orderNumber, restaurantName, newStatus, pickupAddress, pickupLatitude, pickupLongitude, dropoffAddress, dropoffLatitude, dropoffLongitude) {
             if (newStatus == OrderStatus.ReadyForPickup && deliveryDb.Delivery.where(orderId: orderId).first() == null) {
                 let deliveryDb.Delivery created = deliveryDb.Delivery.create({
-                    orderId: orderId,
-                    orderNumber: orderNumber,
-                    restaurantName: restaurantName,
-                    pickupAddress: pickupAddress,
-                    pickupLatitude: pickupLatitude,
-                    pickupLongitude: pickupLongitude,
-                    dropoffAddress: dropoffAddress,
-                    dropoffLatitude: dropoffLatitude,
-                    dropoffLongitude: dropoffLongitude
+                    orderId,
+                    orderNumber,
+                    restaurantName,
+                    pickupAddress,
+                    pickupLatitude,
+                    pickupLongitude,
+                    dropoffAddress,
+                    dropoffLatitude,
+                    dropoffLongitude
                 });
                 plan(created);
             }
@@ -112,21 +112,17 @@ service fooddelivery.DeliveryService('config/delivery-service.ccfg') : version('
         }
     }
 
-    fn pointOf(Float latitude, Float longitude) -> GeoPoint {
-        return GeoPoint { latitude: latitude, longitude: longitude };
-    }
+    fn pointOf(Float latitude, Float longitude) -> GeoPoint => GeoPoint { latitude, longitude };
 
     fn viewOf(deliveryDb.Delivery delivery) -> RouteView {
         let GeoPoint pickup = pointOf(delivery.pickupLatitude, delivery.pickupLongitude);
         let GeoPoint dropoff = pointOf(delivery.dropoffLatitude, delivery.dropoffLongitude);
-        return RouteView { delivery: delivery, route: [pickup, dropoff], pickup: pickup, dropoff: dropoff };
+        return RouteView { delivery, route: [pickup, dropoff], pickup, dropoff };
     }
 
     fn ownedDelivery(UUID id, String userId) -> deliveryDb.Delivery {
         let deliveryDb.Delivery delivery = deliveryDb.Delivery.findOrFail(id);
-        if (delivery.driverUserId != userId) {
-            throw NotYourDeliveryError();
-        }
+        ensure delivery.driverUserId == userId : NotYourDeliveryError();
         return delivery;
     }
 
@@ -168,14 +164,10 @@ service fooddelivery.DeliveryService('config/delivery-service.ccfg') : version('
         @path('/deliveries/:id/claim')
         post claim(UUID id) : auth(required, providers: [identity], roles: [driver]) -> Delivery {
             let Driver? driver = Driver.where(userId: Auth.userId()).first();
-            if (driver == null || driver.status != DriverStatus.OnShift) {
-                throw NotOnShiftError();
-            }
+            ensure driver != null && driver.status == DriverStatus.OnShift : NotOnShiftError();
             transaction(deliveryDb) {
                 let Delivery delivery = Delivery.where(id: id).forUpdate().firstOrFail();
-                if (delivery.status != DeliveryStatus.Waiting) {
-                    throw AlreadyClaimedError();
-                }
+                ensure delivery.status == DeliveryStatus.Waiting : AlreadyClaimedError();
                 delivery.status = DeliveryStatus.Claimed;
                 delivery.driverUserId = Auth.userId();
                 delivery.save();
@@ -186,9 +178,7 @@ service fooddelivery.DeliveryService('config/delivery-service.ccfg') : version('
         @path('/deliveries/:id/picked-up')
         post pickedUp(UUID id) : auth(required, providers: [identity], roles: [driver]) -> Delivery {
             let Delivery delivery = ownedDelivery(id, Auth.userId());
-            if (delivery.status != DeliveryStatus.Claimed) {
-                throw WrongStepError();
-            }
+            ensure delivery.status == DeliveryStatus.Claimed : WrongStepError();
             OrderService.CourierUpdateAPI.post.markOutForDelivery(id: delivery.orderId);
             delivery.status = DeliveryStatus.OnTheWay;
             delivery.save();
@@ -198,9 +188,7 @@ service fooddelivery.DeliveryService('config/delivery-service.ccfg') : version('
         @path('/deliveries/:id/delivered')
         post delivered(UUID id) : auth(required, providers: [identity], roles: [driver]) -> Delivery {
             let Delivery delivery = ownedDelivery(id, Auth.userId());
-            if (delivery.status != DeliveryStatus.OnTheWay) {
-                throw WrongStepError();
-            }
+            ensure delivery.status == DeliveryStatus.OnTheWay : WrongStepError();
             OrderService.CourierUpdateAPI.post.markDelivered(id: delivery.orderId);
             delivery.status = DeliveryStatus.Done;
             delivery.save();

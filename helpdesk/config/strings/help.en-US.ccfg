@@ -44,12 +44,10 @@ config strings helpdesk.HelpCentre locale "en-US" {
   }
   labels {
     page.Home          = "Help centre";
-    page.Search        = "Search";
     page.ArticleDetail = "Article";
     page.Tickets       = "Your tickets";
     page.NewTicket     = "Ask us";
     page.TicketDetail  = "Ticket";
-    page.NotFound      = "Not found";
     field.OpenTicketRequest.topic = "What is it about?";
     field.OpenTicketRequest.subject = "In a few words";
     field.OpenTicketRequest.body = "What happened, and what did you expect?";
@@ -57,11 +55,5 @@ config strings helpdesk.HelpCentre locale "en-US" {
     enum.TicketStatus.New = "Waiting for us";
     enum.TicketStatus.Open = "We are on it";
     enum.TicketStatus.Waiting = "Waiting for you";
-    enum.TicketStatus.Resolved = "Resolved";
-    enum.TicketStatus.Closed = "Closed";
-    enum.TicketTopic.Billing = "Billing";
-    enum.TicketTopic.Domains = "Domains";
-    enum.TicketTopic.Email = "Email";
-    enum.TicketTopic.Websites = "Websites";
   }
 }

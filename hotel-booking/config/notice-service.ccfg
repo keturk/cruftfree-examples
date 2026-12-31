@@ -45,15 +45,7 @@ config service hotel.NoticeService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -81,15 +73,5 @@ config service hotel.NoticeService {
     }
     replace rdbms noticeDb from rdsPostgres(id: "9f3b6c42-1a57-4e80-b7d3-8c2e5f1a6d03", database: "hotel_notice", poolSize: 20, maxOverflow: 10);
     replace pubsub mq from snsSqs();
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

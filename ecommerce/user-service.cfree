@@ -132,14 +132,14 @@ service ecommerce.UserService('config/user-service.ccfg') : version('2.0.0'), de
 
     subscribe UserEvents {
         // Every customer gets preferences, with email on, the moment they join.
-        on CustomerJoined(UUID customerId, Email email, String fullName) {
+        on CustomerJoined(customerId) {
             if (userDb.CustomerPreferences.where(customerId: customerId).first() == null) {
-                userDb.CustomerPreferences.create({ customerId: customerId });
+                userDb.CustomerPreferences.create({ customerId });
             }
         }
 
         // A suspended customer's keys stop working at once, and do not come back with the account.
-        on CustomerStatusChanged(UUID customerId, CustomerStatus oldStatus, CustomerStatus newStatus) {
+        on CustomerStatusChanged(customerId, newStatus) {
             if (newStatus == CustomerStatus.Suspended) {
                 for key in userDb.ApiKey.where(ownerId: customerId, isActive: true).all() {
                     key.isActive = false;
@@ -159,7 +159,7 @@ service ecommerce.UserService('config/user-service.ccfg') : version('2.0.0'), de
         // row and creates one, and the unique subject lets only one succeed. The others read that row.
         try {
             return userDb.Customer.create({
-                subject: subject,
+                subject,
                 email: Auth.identity.email,
                 fullName: Auth.identity.fullName ?? Auth.identity.email.toString()
             });
@@ -221,9 +221,7 @@ service ecommerce.UserService('config/user-service.ccfg') : version('2.0.0'), de
         post revokeApiKey(UUID id) : auth(required, providers: [identity]) -> userDb.ApiKey {
             let Customer customer = currentCustomer();
             let ApiKey key = userDb.ApiKey.findOrFail(id);
-            if (key.ownerId != customer.id) {
-                throw NotYourKeyError();
-            }
+            ensure key.ownerId == customer.id : NotYourKeyError();
             key.isActive = false;
             key.save();
             return key;

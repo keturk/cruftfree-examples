@@ -53,14 +53,10 @@ config strings healthcare.Portal locale "en-US" {
     nobodyYet        = "Nobody has opened your chart yet";
   }
   labels {
-    page.Home            = "Home";
-    page.FindCare        = "Find care";
     page.ClinicianTimes  = "Open times";
     page.MyVisits        = "Visits";
     page.NoteDetail      = "Visit note";
     page.MyPrescriptions = "Prescriptions";
     page.MyBills         = "Bills";
-    page.Privacy         = "Privacy";
-    page.NotFound        = "Not found";
   }
 }

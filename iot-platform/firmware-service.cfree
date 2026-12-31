@@ -79,9 +79,7 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
 
         @path('/rollouts')
         post start(StartRolloutRequest request) : auth(required, providers: [identity], roles: [opsLead]) -> Rollout {
-            if (Rollout.where(status: RolloutStatus.Running).first() != null) {
-                throw RolloutRunningError();
-            }
+            ensure Rollout.where(status: RolloutStatus.Running).first() == null : RolloutRunningError();
             let Array<DeviceCard> fleet = DeviceService.DeviceCardAPI.get.activeSerials();
             let Rollout rollout = Rollout.create({
                 version: request.version,
@@ -103,7 +101,7 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
         get detail(UUID id) : auth(required, providers: [identity], roles: [opsLead]) -> RolloutDetail {
             let Rollout rollout = Rollout.findOrFail(id);
             return RolloutDetail {
-                rollout: rollout,
+                rollout,
                 steps: RolloutStep.where(rolloutId: id).orderBy(siteName: asc).limit(5000).all()
             };
         }
@@ -111,9 +109,7 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
         @path('/rollouts/:id/resume')
         post resume(UUID id) : auth(required, providers: [identity], roles: [opsLead]) -> Rollout {
             let Rollout rollout = Rollout.findOrFail(id);
-            if (rollout.status != RolloutStatus.Paused) {
-                throw NotPausedError();
-            }
+            ensure rollout.status == RolloutStatus.Paused : NotPausedError();
             rollout.status = RolloutStatus.Running;
             rollout.refused = 0;
             rollout.save();

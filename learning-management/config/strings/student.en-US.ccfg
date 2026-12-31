@@ -36,12 +36,9 @@ config strings lms.Student locale "en-US" {
     wrongAnswer      = "Not quite. Read it again and have another go.";
   }
   labels {
-    page.Catalog      = "Catalog";
     page.CourseDetail = "Course";
-    page.MyLearning   = "My learning";
     page.LearnCourse  = "Your course";
     page.ReadLesson   = "Lesson";
-    page.NotFound     = "Not found";
     field.EnrollRequest.card = "Card to try";
     field.AnswerRequest.answer = "Your answer";
     field.AskRequest.question = "Your question";

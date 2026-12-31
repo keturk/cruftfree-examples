@@ -34,10 +34,7 @@ service hotel.ChannelMock('config/mocks/channel-mock.ccfg')
     }
 
     struct AvailabilityUpdate {
-        String(80) roomType;
-        Date night;
-        Int left;
-        Money nightlyRate;
+        from channelDb.PublishedNight: roomType, night, left, nightlyRate;
     }
 
     struct AvailabilityPush {
@@ -56,9 +53,7 @@ service hotel.ChannelMock('config/mocks/channel-mock.ccfg')
     rest_api ChannelAPI : basePath('/v1'), rdbms(channelDb) {
         @path('/availability')
         post pushAvailability(AvailabilityPush request) : auth(required, providers: [channelKeys]) -> PushReceipt {
-            if (request.propertyCode != KNOWN_PROPERTY) {
-                throw UnknownPropertyError();
-            }
+            ensure request.propertyCode == KNOWN_PROPERTY : UnknownPropertyError();
             for update in request.nights {
                 let PublishedNight? existing = PublishedNight.where(roomType: update.roomType, night: update.night).first();
                 if (existing != null) {
@@ -68,10 +63,7 @@ service hotel.ChannelMock('config/mocks/channel-mock.ccfg')
                     existing.save();
                 } else {
                     PublishedNight.create({
-                        roomType: update.roomType,
-                        night: update.night,
-                        left: update.left,
-                        nightlyRate: update.nightlyRate,
+                        ...update { roomType, night, left, nightlyRate },
                         receivedAt: DateTime.now()
                     });
                 }

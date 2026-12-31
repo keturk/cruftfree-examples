@@ -81,7 +81,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
 
     subscribe DeviceEvents {
         // A device that stops reporting is an alert in its own right.
-        on DeviceStatusChanged(UUID deviceId, String serialNumber, String deviceName, String siteName, DeviceStatus oldStatus, DeviceStatus newStatus) {
+        on DeviceStatusChanged(deviceId, serialNumber, deviceName, siteName, oldStatus, newStatus) {
             if (newStatus == DeviceStatus.Offline) {
                 openAlert(deviceId, serialNumber, deviceName, siteName, AlertKind.DeviceOffline, null);
             }
@@ -148,12 +148,12 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
             return;
         }
         let alertDb.Alert created = alertDb.Alert.create({
-            deviceId: deviceId,
-            serialNumber: serialNumber,
-            deviceName: deviceName,
-            siteName: siteName,
-            kind: kind,
-            temperature: temperature
+            deviceId,
+            serialNumber,
+            deviceName,
+            siteName,
+            kind,
+            temperature
         });
         try {
             PagerProvider.PagerAPI.post.sendPage(SendPageRequest {
@@ -183,9 +183,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         docdb.TelemetryReading.insert({
             serialNumber: request.serialNumber,
             takenAt: now,
-            temperature: request.temperature,
-            humidity: request.humidity,
-            batteryPercent: request.batteryPercent
+            ...request { temperature, humidity, batteryPercent }
         });
         redis.LatestReading.set(request.serialNumber, {
             serialNumber: request.serialNumber,
@@ -254,12 +252,8 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         post claim(UUID id) : auth(required, providers: [identity], roles: [opsLead, technician]) -> Alert {
             transaction(alertDb) {
                 let alertDb.Alert alert = alertDb.Alert.where(id: id).forUpdate().firstOrFail();
-                if (alert.status == AlertStatus.Claimed) {
-                    throw AlreadyClaimedError();
-                }
-                if (alert.status == AlertStatus.Resolved) {
-                    throw AlreadyResolvedError();
-                }
+                ensure alert.status != AlertStatus.Claimed : AlreadyClaimedError();
+                ensure alert.status != AlertStatus.Resolved : AlreadyResolvedError();
                 alert.status = AlertStatus.Claimed;
                 alert.claimedByName = (Auth.identity.fullName ?? Auth.identity.email).toString();
                 alert.save();
@@ -270,9 +264,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         @path('/resolve')
         post resolve(ResolveAlertRequest request) : auth(required, providers: [identity], roles: [opsLead, technician]) -> Alert {
             let Alert alert = Alert.findOrFail(request.id);
-            if (alert.status == AlertStatus.Resolved) {
-                throw AlreadyResolvedError();
-            }
+            ensure alert.status != AlertStatus.Resolved : AlreadyResolvedError();
             alert.status = AlertStatus.Resolved;
             alert.resolvedAt = DateTime.now();
             alert.resolution = request.resolution;
@@ -292,7 +284,7 @@ service iot.TelemetryService('config/telemetry-service.ccfg') : version('2.0.0')
         @path('/:serialNumber/latest')
         get latest(String serialNumber) : auth(required, providers: [identity], roles: [opsLead, technician]) -> LatestView {
             let JSON? cached = redis.LatestReading.get(serialNumber);
-            return LatestView { serialNumber: serialNumber, temperature: cached != null ? JSON.get(cached, "temperature") : null };
+            return LatestView { serialNumber, temperature: cached != null ? JSON.get(cached, "temperature") : null };
         }
     }
 

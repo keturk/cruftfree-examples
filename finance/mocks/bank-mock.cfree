@@ -38,12 +38,7 @@ service finance.BankMock('config/mocks/bank-mock.ccfg')
     }
 
     struct CreatePaymentRequest {
-        String(34) iban;
-        String(200) beneficiaryName;
-        Money amount;
-        String(3) currency;
-        String(40) reference;
-        String(120) idempotencyKey;
+        from bankDb.SentPayment: iban, beneficiaryName, amount, currency, reference, idempotencyKey;
     }
 
     struct Payment {
@@ -55,9 +50,8 @@ service finance.BankMock('config/mocks/bank-mock.ccfg')
     /// An IBAN starting with this country code is refused, so a failed payment can be shown.
     const REJECTED_PREFIX = "XX";
 
-    fn answerOf(bankDb.SentPayment payment) -> Payment {
-        return Payment { id: payment.paymentId, status: payment.status, failureReason: payment.failureReason };
-    }
+    fn answerOf(bankDb.SentPayment payment) -> Payment =>
+        Payment { id: payment.paymentId, status: payment.status, failureReason: payment.failureReason };
 
     // The network's public API: exactly the BankProvider contract.
     rest_api BankAPI : basePath('/v1'), rdbms(bankDb) {
@@ -70,12 +64,7 @@ service finance.BankMock('config/mocks/bank-mock.ccfg')
             let Boolean refused = request.iban.startsWith(REJECTED_PREFIX);
             let SentPayment created = SentPayment.create({
                 paymentId: $"pay_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                iban: request.iban,
-                beneficiaryName: request.beneficiaryName,
-                amount: request.amount,
-                currency: request.currency,
-                reference: request.reference,
+                ...request { idempotencyKey, iban, beneficiaryName, amount, currency, reference },
                 status: refused ? PaymentStatus.Rejected : PaymentStatus.Accepted,
                 failureReason: refused ? "The receiving bank does not recognise this account" : null
             });

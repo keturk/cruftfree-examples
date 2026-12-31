@@ -93,17 +93,14 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
 
     /// A ticket as a list shows it, for either audience.
     struct TicketCard {
-        UUID id;
+        from ticketDb.Ticket: id;
         String number;
         String subject;
-        TicketTopic topic;
-        Priority priority;
-        TicketStatus status;
+        from ticketDb.Ticket: topic, priority, status;
         String customerName;
         String? assigneeName;
         DateTime respondBy;
-        DateTime createdAt;
-        Boolean breached;
+        from ticketDb.Ticket: createdAt, breached;
         Int? satisfaction;
     }
 
@@ -168,26 +165,14 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
         Int opened;
     }
 
-    fn cardOf(ticketDb.Ticket ticket) -> TicketCard {
-        return TicketCard {
-            ...ticket
-        };
-    }
+    fn cardOf(ticketDb.Ticket ticket) -> TicketCard => TicketCard { ...ticket };
 
-    fn cardsOf(Array<ticketDb.Ticket> tickets) -> Array<TicketCard> {
-        let Array<TicketCard> cards = [];
-        for ticket in tickets {
-            cards.push(cardOf(ticket));
-        }
-        return cards;
-    }
+    fn cardsOf(Array<ticketDb.Ticket> tickets) -> Array<TicketCard> =>
+        tickets.map(ticket => cardOf(ticket));
 
     /// Whoever asks about a ticket that is not theirs learns only that it was not found.
     fn ownTicket(UUID id) -> ticketDb.Ticket {
-        let ticketDb.Ticket? ticket = ticketDb.Ticket.where(id: id, customerId: Auth.userId()).first();
-        if (ticket == null) {
-            throw NoSuchTicketError();
-        }
+        let ticketDb.Ticket ticket = ticketDb.Ticket.where(id: id, customerId: Auth.userId()).first() ?? throw NoSuchTicketError();
         return ticket;
     }
 
@@ -223,13 +208,8 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
                 .where(ticketId: ticket.id, internal: false)
                 .orderBy(createdAt: asc)
                 .all();
-            let Array<CustomerMessage> messages = [];
-            for message in said {
-                messages.push(CustomerMessage {
-                    ...message
-                });
-            }
-            return CustomerThread { ticket: cardOf(ticket), messages: messages };
+            let Array<CustomerMessage> messages = said.map(message => CustomerMessage { ...message });
+            return CustomerThread { ticket: cardOf(ticket), messages };
         }
 
         @path('/')
@@ -241,7 +221,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
                 subject: request.subject,
                 topic: request.topic,
                 customerId: Auth.userId(),
-                customerName: customerName,
+                customerName,
                 customerEmail: Auth.identity.email,
                 respondBy: DateTime.now().addMinutes(policy.minutes)
             });
@@ -259,9 +239,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
         @path('/reply')
         post addReply(ThreadEntry request) : auth(required, providers: [identity]) -> TicketCard {
             let ticketDb.Ticket ticket = ownTicket(request.ticketId);
-            if (ticket.status == TicketStatus.Closed) {
-                throw ClosedTicketError();
-            }
+            ensure ticket.status != TicketStatus.Closed : ClosedTicketError();
             ticketDb.TicketMessage.create({
                 ticketId: ticket.id,
                 authorName: ticket.customerName,
@@ -276,13 +254,9 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
 
         @path('/:id/rate')
         post rate(UUID id, RateRequest request) : auth(required, providers: [identity]) -> TicketCard {
-            if (request.score < 1 || request.score > 5) {
-                throw BadScoreError();
-            }
+            ensure !(request.score < 1) && !(request.score > 5) : BadScoreError();
             let ticketDb.Ticket ticket = ownTicket(id);
-            if (ticket.status != TicketStatus.Resolved && ticket.status != TicketStatus.Closed) {
-                throw NotResolvedError();
-            }
+            ensure ticket.status == TicketStatus.Resolved || ticket.status == TicketStatus.Closed : NotResolvedError();
             ticket.satisfaction = request.score;
             ticket.save();
             return cardOf(ticket);
@@ -326,17 +300,12 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
         get threadView(UUID id) : auth(required, providers: [identity], roles: [agent]) -> AgentThread {
             let ticketDb.Ticket ticket = ticketDb.Ticket.findOrFail(id);
             let Array<ticketDb.TicketMessage> said = ticketDb.TicketMessage.where(ticketId: id).orderBy(createdAt: asc).all();
-            let Array<AgentMessage> messages = [];
-            for message in said {
-                messages.push(AgentMessage {
-                    ...message
-                });
-            }
+            let Array<AgentMessage> messages = said.map(message => AgentMessage { ...message });
             return AgentThread {
                 ticket: cardOf(ticket),
                 customerEmail: ticket.customerEmail.toString(),
                 mine: ticket.assigneeId == Auth.userId(),
-                messages: messages
+                messages
             };
         }
 
@@ -356,9 +325,7 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
         @path('/reply')
         post reply(ThreadEntry request) : auth(required, providers: [identity], roles: [agent]) -> TicketCard {
             let ticketDb.Ticket ticket = ticketDb.Ticket.findOrFail(request.ticketId);
-            if (ticket.status == TicketStatus.Closed) {
-                throw ClosedTicketError();
-            }
+            ensure ticket.status != TicketStatus.Closed : ClosedTicketError();
             let String agentName = Auth.identity.fullName ?? Auth.identity.email.toString();
             ticketDb.TicketMessage.create({ ticketId: ticket.id, authorName: agentName, body: request.body });
             if (ticket.firstRepliedAt == null) {
@@ -394,12 +361,8 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             if (request.status == ticket.status) {
                 return cardOf(ticket);
             }
-            if (ticket.status == TicketStatus.Closed) {
-                throw ClosedTicketError();
-            }
-            if (request.status == TicketStatus.New || (request.status == TicketStatus.Closed && ticket.status != TicketStatus.Resolved)) {
-                throw BadMoveError();
-            }
+            ensure ticket.status != TicketStatus.Closed : ClosedTicketError();
+            ensure request.status != TicketStatus.New && (request.status != TicketStatus.Closed || ticket.status == TicketStatus.Resolved) : BadMoveError();
             if (request.status == TicketStatus.Resolved) {
                 resolve(ticket);
                 return cardOf(ticket);
@@ -415,8 +378,8 @@ service helpdesk.TicketService('config/ticket-service.ccfg') : version('1.0.0'),
             let Int total = 0;
             let Int count = 0;
             for ticket in scored {
-                total = total + (ticket.satisfaction ?? 0);
-                count = count + 1;
+                total += (ticket.satisfaction ?? 0);
+                count += 1;
             }
             return DeskSummary {
                 open: ticketDb.Ticket.whereIn(status: [TicketStatus.New, TicketStatus.Open, TicketStatus.Waiting]).count(),

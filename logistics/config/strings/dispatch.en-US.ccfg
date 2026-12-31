@@ -88,22 +88,14 @@ config strings logistics.Dispatch locale "en-US" {
     textsSubtitle     = "Every text the mock vendor accepted. None of them reached a phone.";
   }
   labels {
-    page.Today        = "Today";
     page.Shipments    = "Parcels";
-    page.Parcel       = "Parcel";
-    page.Plan         = "Plan";
-    page.Routes       = "Routes";
     page.RouteDetail  = "Route";
-    page.Fleet        = "Fleet";
     page.Notices      = "Texts";
     page.Consignments = "Partner carrier";
     page.Lookups      = "Geocoder";
     page.Texts        = "Text vendor";
-    page.NotFound     = "Not found";
-    field.Shipment.trackingNumber = "Tracking number";
     field.Shipment.shipperName = "From";
     field.Shipment.recipientName = "To";
-    field.Shipment.promisedBy = "Promised by";
     field.Shipment.driverName = "Driver";
     field.Shipment.deliveredAt = "Delivered";
     field.BookRequest.shipperName = "From";
@@ -111,7 +103,6 @@ config strings logistics.Dispatch locale "en-US" {
     field.BookRequest.recipientPhone = "Recipient's phone";
     field.BookRequest.recipientAddress = "Street address";
     field.BookRequest.weightKg = "Weight in kg";
-    field.BookRequest.promisedBy = "Promised by";
     field.NewRoute.runsOn = "Day";
     field.NewRoute.driverId = "Driver";
     field.NewRoute.vehicleId = "Van";
@@ -127,10 +118,8 @@ config strings logistics.Dispatch locale "en-US" {
     field.Vehicle.odometerKm = "Odometer, km";
     field.Vehicle.nextServiceKm = "Next service at, km";
     field.NewVehicle.capacityKg = "Carries, kg";
-    field.ServiceRequest.workDone = "Work done";
     field.ServiceRecord.createdAt = "Date";
     field.ServiceRecord.vehicleName = "Van";
-    field.ServiceRecord.workDone = "Work done";
     field.ServiceRecord.atOdometerKm = "At odometer, km";
     field.Notice.createdAt = "When";
     field.Notice.trackingNumber = "Parcel";
@@ -159,14 +148,8 @@ config strings logistics.Dispatch locale "en-US" {
     filter.ConsignmentList.status = "Status";
     filter.LookupList.city = "City";
     filter.TextList.status = "Status";
-    enum.ShipmentStatus.OutForDelivery = "Out for delivery";
     enum.ShipmentStatus.WithPartner = "With our partner";
     enum.RouteStatus.Out = "Out on the road";
-    enum.StopStatus.OnTheRoad = "On the road";
-    enum.VehicleStatus.InService = "In service";
-    enum.VehicleStatus.ServiceDue = "Service due";
     enum.VehicleStatus.OffRoad = "Off the road";
-    enum.DriverStatus.OnLeave = "On leave";
-    enum.ConsignmentStatus.InTransit = "In transit";
   }
 }

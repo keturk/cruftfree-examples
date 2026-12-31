@@ -97,8 +97,11 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
 
     subscribe AuthorEvents {
         // A suspended author's published articles are taken down.
-        on AuthorStatusChanged(UUID authorId, String userId, AuthorStatus oldStatus, AuthorStatus newStatus) {
-            redis.AuthorActive.set(userId, { userId: userId, isActive: newStatus == AuthorStatus.Active });
+        on AuthorStatusChanged(userId, newStatus) {
+            redis.AuthorActive.set(userId, {
+                userId,
+                isActive: newStatus == AuthorStatus.Active
+            });
             if (newStatus == AuthorStatus.Suspended) {
                 for post in contentDb.Post.where(authorId: userId, status: PostStatus.Published).all() {
                     post.status = PostStatus.Archived;
@@ -109,10 +112,11 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
     }
 
     subscribe CommentEvents {
-        on CommentApproved(UUID commentId, UUID postId) {
+        on CommentApproved(postId) {
             let contentDb.Post? post = contentDb.Post.find(postId);
             if (post != null) {
-                post.commentCount = post.commentCount + 1;
+                let Int approvedCount = post.commentCount + 1;
+                post.commentCount = approvedCount;
                 post.save();
             }
         }
@@ -133,17 +137,13 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
 
     struct WritePostRequest {
         String(200) title;
-        String(300) excerpt;
-        Text body;
-        UUID categoryId;
+        from contentDb.Post: excerpt, body, categoryId;
     }
 
     struct UpdatePostRequest {
-        UUID id;
+        from contentDb.Post: id;
         String(200) title;
-        String(300) excerpt;
-        Text body;
-        UUID categoryId;
+        from contentDb.Post: excerpt, body, categoryId;
     }
 
     struct SchedulePostRequest {
@@ -159,25 +159,19 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
     }
 
     fn requireOwnerOrEditor(contentDb.Post post) {
-        if (post.authorId != Auth.userId() && !Auth.hasRole("editor") && !Auth.hasRole("admin")) {
-            throw NotYourPostError();
-        }
+        ensure (post.authorId == Auth.userId() || Auth.hasRole("editor")) || Auth.hasRole("admin") : NotYourPostError();
     }
 
     fn recordRevision(contentDb.Post post) {
         contentDb.PostRevision.create({
             postId: post.id,
-            version: post.version,
-            title: post.title,
-            body: post.body,
+            ...post { version, title, body },
             editedBy: Auth.userId()
         });
     }
 
     fn move(contentDb.Post post, PostStatus expected, PostStatus next) {
-        if (post.status != expected) {
-            throw InvalidTransitionError();
-        }
+        ensure post.status == expected : InvalidTransitionError();
         post.status = next;
     }
 
@@ -187,7 +181,9 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
             if (q != null && q != "") {
                 return Post.fulltext(q).where(status: PostStatus.Published).page(page);
             }
-            return Post.where(status: PostStatus.Published).orderBy(publishedAt: desc).page(page);
+            return Post.where(status: PostStatus.Published)
+                .orderBy(publishedAt: desc)
+                .page(page);
         }
 
         @path('/:id')
@@ -205,7 +201,9 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
     rest_api StudioAPI : basePath('/api/v1/studio/posts'), rdbms(contentDb) {
         @path('/mine')
         get myPosts(PageRequest page) : auth(required, providers: [identity]) -> Page<Post> {
-            return Post.where(authorId: Auth.userId()).orderBy(updatedAt: desc).page(page);
+            return Post.where(authorId: Auth.userId())
+                .orderBy(updatedAt: desc)
+                .page(page);
         }
 
         // The editor's view of every article, filtered by state and title.
@@ -232,22 +230,20 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
         get revisions(UUID id) : auth(required, providers: [identity]) -> Array<PostRevision> {
             let Post found = Post.findOrFail(id);
             requireOwnerOrEditor(found);
-            return PostRevision.where(postId: id).orderBy(version: desc).all();
+            return PostRevision.where(postId: id)
+                .orderBy(version: desc)
+                .all();
         }
 
         post createPost(WritePostRequest request) : auth(required, providers: [identity]) -> Post {
             let JSON? standing = redis.AuthorActive.get(Auth.userId());
-            if (standing != null && JSON.get(standing, "isActive") == false) {
-                throw AuthorSuspendedError();
-            }
+            ensure standing == null || JSON.get(standing, "isActive") != false : AuthorSuspendedError();
             let Post created = Post.create({
                 authorId: Auth.userId(),
                 authorName: Auth.identity.fullName ?? Auth.identity.email.toString(),
                 title: request.title,
                 slug: uuid().toString(),
-                excerpt: request.excerpt,
-                body: request.body,
-                categoryId: request.categoryId
+                ...request { excerpt, body, categoryId }
             });
             recordRevision(created);
             return created;
@@ -262,7 +258,8 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
             found.excerpt = request.excerpt;
             found.body = request.body;
             found.categoryId = request.categoryId;
-            found.version = found.version + 1;
+            let Int nextVersion = found.version + 1;
+            found.version = nextVersion;
             found.save();
             recordRevision(found);
             return found;
@@ -288,9 +285,7 @@ service blog.ContentService('config/content-service.ccfg') : version('2.0.0'), d
 
         @path('/schedule')
         post schedule(SchedulePostRequest request) : auth(required, providers: [identity], roles: [editor, admin]), invalidates(post) -> Post {
-            if (request.publishAt <= DateTime.now()) {
-                throw ScheduleInPastError();
-            }
+            ensure !(request.publishAt <= DateTime.now()) : ScheduleInPastError();
             let Post found = Post.findOrFail(request.id);
             move(found, PostStatus.InReview, PostStatus.Scheduled);
             found.scheduledFor = request.publishAt;

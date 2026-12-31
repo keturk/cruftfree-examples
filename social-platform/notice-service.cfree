@@ -133,7 +133,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
     pubsub mq { }
 
     subscribe PostEvents {
-        on PostPublished(UUID postId, String authorHandle, String authorName, String excerpt) {
+        on PostPublished(postId, authorHandle, authorName, excerpt) {
             let Handles followers = PeopleService.PeopleInternalAPI.post.followersOf({ handle: authorHandle });
             for follower in followers.handles {
                 noticeDb.Notice.create({ kind: NoticeKind.NewPost, handle: follower, actorName: authorName, summary: excerpt, postId: postId });
@@ -141,24 +141,24 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
             }
         }
 
-        on PostLiked(UUID postId, String authorHandle, String likerName, String excerpt) {
+        on PostLiked(postId, authorHandle, likerName, excerpt) {
             noticeDb.Notice.create({ kind: NoticeKind.Liked, handle: authorHandle, actorName: likerName, summary: excerpt, postId: postId });
             pushTo(authorHandle, $"{likerName} liked your post", excerpt, $"like-{postId}-{likerName}");
         }
 
-        on PostCommented(UUID postId, String authorHandle, String commenterName, String excerpt) {
+        on PostCommented(postId, authorHandle, commenterName, excerpt) {
             noticeDb.Notice.create({ kind: NoticeKind.Commented, handle: authorHandle, actorName: commenterName, summary: excerpt, postId: postId });
             pushTo(authorHandle, $"{commenterName} commented", excerpt, $"comment-{postId}-{commenterName}");
         }
 
-        on PostRemoved(String authorHandle, String excerpt) {
+        on PostRemoved(authorHandle, excerpt) {
             noticeDb.Notice.create({ kind: NoticeKind.PostRemoved, handle: authorHandle, actorName: "Rookery", summary: excerpt });
             emailTo(authorHandle, "We removed one of your posts", $"This post broke the rules: {excerpt}", $"removed-{authorHandle}-{Random.string(12, '0123456789abcdef')}");
         }
     }
 
     subscribe PeopleEvents {
-        on PersonFollowed(String followerHandle, String followerName, String followedHandle) {
+        on PersonFollowed(followerHandle, followerName, followedHandle) {
             noticeDb.Notice.create({ kind: NoticeKind.NewFollower, handle: followedHandle, actorName: followerName, summary: $"@{followerHandle} follows you now" });
             pushTo(followedHandle, "A new follower", $"{followerName} follows you now", $"follow-{followerHandle}-{followedHandle}");
             emailTo(followedHandle, "You have a new follower", $"{followerName} (@{followerHandle}) follows you on Rookery.", $"follow-{followerHandle}-{followedHandle}");

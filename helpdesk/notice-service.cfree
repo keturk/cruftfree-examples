@@ -26,7 +26,8 @@ service helpdesk.NoticeService('config/notice-service.ccfg') : version('1.0.0'),
     }
 
     fn deliver(noticeDb.Notice notice) {
-        notice.attempts = notice.attempts + 1;
+        let Int attempts = notice.attempts + 1;
+        notice.attempts = attempts;
         try {
             EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest {
                 to: notice.recipient,
@@ -46,26 +47,26 @@ service helpdesk.NoticeService('config/notice-service.ccfg') : version('1.0.0'),
         if (noticeDb.Notice.where(noticeKey: key).first() != null) {
             return;
         }
-        deliver(noticeDb.Notice.create({ recipient: recipient, subject: subject, body: body, noticeKey: key }));
+        deliver(noticeDb.Notice.create({ recipient, subject, body, noticeKey: key }));
     }
 
     // A service reads another service's topics through a pubsub block of its own.
     pubsub mq { }
 
     subscribe TicketEvents {
-        on TicketOpened(String number, String subject, String customerName, String customerEmail) {
+        on TicketOpened(number, subject, customerName, customerEmail) {
             tell(customerEmail, $"We have your ticket {number}", $"Hello {customerName}. We have your question about \"{subject}\" and will answer it soon.", $"opened-{number}");
         }
 
-        on AgentReplied(String number, String subject, String agentName, String customerEmail, String body) {
+        on AgentReplied(number, agentName, customerEmail, body) {
             tell(customerEmail, $"{agentName} answered {number}", body, $"reply-{number}-{Hash.sha256(body)}");
         }
 
-        on TicketResolved(String number, String subject, String customerEmail) {
+        on TicketResolved(number, subject, customerEmail) {
             tell(customerEmail, $"{number} is resolved", $"We think \"{subject}\" is resolved. Reply on the ticket if it is not, and tell us how we did.", $"resolved-{number}");
         }
 
-        on ResponseLate(String number, String subject, String priority) {
+        on ResponseLate(number, subject, priority) {
             tell(LEADS, $"{number} is late", $"Nobody has answered \"{subject}\" in time. It is now {priority}.", $"late-{number}");
         }
     }

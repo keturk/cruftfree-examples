@@ -43,15 +43,7 @@ config service iot.FirmwareService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -77,13 +69,4 @@ config service iot.FirmwareService {
     replace rdbms firmwareDb from rdsPostgres(id: "0be780a9-9fae-44c6-8912-9133d3391815", database: "iot_firmware", poolSize: 20, maxOverflow: 10);
   }
 
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
 }

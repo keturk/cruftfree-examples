@@ -60,17 +60,18 @@ service blog.NewsletterService('config/newsletter-service.ccfg') : version('1.0.
 
     fn send(String idempotencyKey, Email to, String subject, String body) -> String {
         let Mail mail = MailProvider.MailAPI.post.sendMail(SendMailRequest {
-            to: to,
-            subject: subject,
-            body: body,
-            idempotencyKey: idempotencyKey
+            to,
+            subject,
+            body,
+            idempotencyKey
         });
         return mail.id;
     }
 
     fn sendDelivery(newsletterDb.Delivery delivery) {
         let newsletterDb.Subscriber subscriber = newsletterDb.Subscriber.findOrFail(delivery.subscriberId);
-        delivery.attempts = delivery.attempts + 1;
+        let Int attempt = delivery.attempts + 1;
+        delivery.attempts = attempt;
         try {
             delivery.providerMessageId = send($"article-{delivery.postId}-{delivery.subscriberId}", subscriber.email, delivery.subject, $"{delivery.body}
 
@@ -90,11 +91,11 @@ To stop these messages, use this code on the unsubscribe page: {subscriber.unsub
 
     subscribe ContentEvents {
         // Every confirmed subscriber gets the new article; the job sends what this queues.
-        on PostPublished(UUID postId, String title, String excerpt, String authorName) {
+        on PostPublished(postId, title, excerpt, authorName) {
             for subscriber in newsletterDb.Subscriber.where(status: SubscriberStatus.Active).all() {
                 newsletterDb.Delivery.create({
                     subscriberId: subscriber.id,
-                    postId: postId,
+                    postId,
                     subject: $"New on Fieldnotes: {title}",
                     body: $"{authorName} wrote: {excerpt}"
                 });
@@ -160,7 +161,7 @@ To stop these messages, use this code on the unsubscribe page: {subscriber.unsub
     test("an article is delivered once per subscriber") {
         let UUID subscriberId = uuid();
         let UUID postId = uuid();
-        newsletterDb.Delivery.create({ subscriberId: subscriberId, postId: postId, subject: "One", body: "Text" });
+        newsletterDb.Delivery.create({ subscriberId, postId, subject: "One", body: "Text" });
         assert newsletterDb.Delivery.where(subscriberId: subscriberId, postId: postId).count() == 1;
     }
 }

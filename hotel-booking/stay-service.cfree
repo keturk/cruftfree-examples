@@ -115,37 +115,30 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
     }
 
     struct RoomTypeCard {
-        UUID id;
+        from stayDb.RoomType: id;
         String name;
         String summary;
         String description;
-        Int sleeps;
-        Money nightlyRate;
+        from stayDb.RoomType: sleeps, nightlyRate;
     }
 
     struct SearchRequest {
-        Date arrival;
-        Date departure;
-        Int guests;
+        from stayDb.Stay: arrival, departure, guests;
     }
 
     /// One room a guest could book for the dates they asked about.
     struct Offer {
-        UUID roomTypeId;
+        from stayDb.Stay: roomTypeId;
         String name;
         String summary;
         Int sleeps;
         Money nightlyRate;
-        Int nights;
-        Money total;
+        from stayDb.Stay: nights, total;
         Int left;
     }
 
     struct HoldRequest {
-        UUID roomTypeId;
-        Date arrival;
-        Date departure;
-        Int guests;
+        from stayDb.Stay: roomTypeId, arrival, departure, guests;
     }
 
     struct PayRequest {
@@ -155,17 +148,12 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
 
     /// A stay as a guest sees it. There is no field here for the desk's note.
     struct StayCard {
-        UUID id;
+        from stayDb.Stay: id;
         String code;
         String roomTypeName;
         String? roomNumber;
         String guestName;
-        Date arrival;
-        Date departure;
-        Int nights;
-        Int guests;
-        Money total;
-        StayStatus status;
+        from stayDb.Stay: arrival, departure, nights, guests, total, status;
         /// When a held stay lapses. For any other stay, when it was made: only a hold shows it.
         DateTime holdEnds;
         Boolean canCancel;
@@ -178,11 +166,10 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
     }
 
     struct RoomCard {
-        UUID id;
+        from stayDb.Room: id;
         String number;
         String roomTypeName;
-        Int floor;
-        RoomCondition condition;
+        from stayDb.Room: floor, condition;
     }
 
     struct AssignRequest {
@@ -222,11 +209,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         DateTime endsAt;
     }
 
-    fn roomTypeCardOf(stayDb.RoomType type) -> RoomTypeCard {
-        return RoomTypeCard {
-            ...type
-        };
-    }
+    fn roomTypeCardOf(stayDb.RoomType type) -> RoomTypeCard => RoomTypeCard { ...type };
 
     fn canCancel(stayDb.Stay stay) -> Boolean {
         if (stay.status == StayStatus.Held) {
@@ -235,27 +218,15 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         return stay.status == StayStatus.Confirmed && stay.arrival.isAfter(Date.now().addDays(FREE_CANCEL_DAYS - 1));
     }
 
-    fn cardOf(stayDb.Stay stay) -> StayCard {
-        return StayCard {
-            ...stay,
-            holdEnds: stay.holdUntil ?? stay.createdAt,
-            canCancel: canCancel(stay)
-        };
-    }
+    fn cardOf(stayDb.Stay stay) -> StayCard =>
+        StayCard { ...stay, holdEnds: stay.holdUntil ?? stay.createdAt, canCancel: canCancel(stay) };
 
-    fn cardsOf(Array<stayDb.Stay> stays) -> Array<StayCard> {
-        let Array<StayCard> cards = [];
-        for stay in stays {
-            cards.push(cardOf(stay));
-        }
-        return cards;
-    }
+    fn cardsOf(Array<stayDb.Stay> stays) -> Array<StayCard> =>
+        stays.map(stay => cardOf(stay));
 
     fn checkDates(Date arrival, Date departure) {
         let Int nights = arrival.diffInDays(departure);
-        if (nights < 1 || nights > 30 || arrival.isBefore(Date.now())) {
-            throw BadDatesError();
-        }
+        ensure (!(nights < 1) && !(nights > 30)) && !(arrival.isBefore(Date.now())) : BadDatesError();
     }
 
     /// How many of a room type are sold or held on one night. A lapsed hold no longer counts, even if the job has
@@ -268,7 +239,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         let Int taken = 0;
         for stay in overlapping {
             if (stay.status != StayStatus.Held || (stay.holdUntil ?? DateTime.now()) > DateTime.now()) {
-                taken = taken + 1;
+                taken += 1;
             }
         }
         return taken;
@@ -289,10 +260,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
     }
 
     fn ownStay(UUID id) -> stayDb.Stay {
-        let stayDb.Stay? stay = stayDb.Stay.where(id: id, guestId: Auth.userId()).first();
-        if (stay == null) {
-            throw NoSuchStayError();
-        }
+        let stayDb.Stay stay = stayDb.Stay.where(id: id, guestId: Auth.userId()).first() ?? throw NoSuchStayError();
         return stay;
     }
 
@@ -319,19 +287,12 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/room-types')
         get roomTypes() : auth(public) -> Array<RoomTypeCard> {
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).orderBy(nightlyRate: asc).limit(50).all();
-            let Array<RoomTypeCard> cards = [];
-            for type in types {
-                cards.push(roomTypeCardOf(type));
-            }
-            return cards;
+            return types.map(type => roomTypeCardOf(type));
         }
 
         @path('/room-types/:id')
         get roomType(UUID id) : auth(public) -> RoomTypeCard {
-            let stayDb.RoomType? type = stayDb.RoomType.where(id: id, listed: true).first();
-            if (type == null) {
-                throw NoSuchRoomTypeError();
-            }
+            let stayDb.RoomType type = stayDb.RoomType.where(id: id, listed: true).first() ?? throw NoSuchRoomTypeError();
             return roomTypeCardOf(type);
         }
 
@@ -348,9 +309,9 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                     offers.push(Offer {
                         ...type,
                         roomTypeId: type.id,
-                        nights: nights,
+                        nights,
                         total: type.nightlyRate.multiply(nights),
-                        left: left
+                        left
                     });
                 }
             }
@@ -366,22 +327,18 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let String code = $"MH-{Random.string(6, '0123456789')}";
             transaction(stayDb) {
                 let stayDb.RoomType type = stayDb.RoomType.where(id: request.roomTypeId, listed: true).forUpdate().firstOrFail();
-                if (request.guests > type.sleeps) {
-                    throw TooManyGuestsError();
-                }
-                if (leftFor(type, request.arrival, request.departure) < 1) {
-                    throw SoldOutError();
-                }
+                ensure !(request.guests > type.sleeps) : TooManyGuestsError();
+                ensure !(leftFor(type, request.arrival, request.departure) < 1) : SoldOutError();
                 stayDb.Stay.create({
-                    code: code,
+                    code,
                     roomTypeId: type.id,
                     roomTypeName: type.name,
                     guestId: Auth.userId(),
-                    guestName: guestName,
+                    guestName,
                     guestEmail: Auth.identity.email,
                     arrival: request.arrival,
                     departure: request.departure,
-                    nights: nights,
+                    nights,
                     guests: request.guests,
                     total: type.nightlyRate.multiply(nights),
                     holdUntil: DateTime.now().addMinutes(HOLD_MINUTES)
@@ -398,20 +355,16 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             if (stay.status == StayStatus.Confirmed) {
                 return cardOf(stay);
             }
-            if (stay.status != StayStatus.Held || (stay.holdUntil ?? DateTime.now()) <= DateTime.now()) {
-                throw HoldLapsedError();
-            }
+            ensure stay.status == StayStatus.Held && !((stay.holdUntil ?? DateTime.now()) <= DateTime.now()) : HoldLapsedError();
             let String cardToken = request.card == TestCard.CardThatIsDeclined ? "tok_declined" : "tok_pays";
             let Charge answer = PaymentProvider.PaymentAPI.post.createCharge(CreateChargeRequest {
-                cardToken: cardToken,
+                cardToken,
                 amount: stay.total,
                 currency: "USD",
                 reference: stay.code,
                 idempotencyKey: $"stay-{stay.code}-{cardToken}"
             });
-            if (answer.status != ChargeStatus.Succeeded) {
-                throw CardDeclinedError();
-            }
+            ensure answer.status == ChargeStatus.Succeeded : CardDeclinedError();
             stay.chargeId = answer.id;
             stay.status = StayStatus.Confirmed;
             stay.holdUntil = null;
@@ -433,9 +386,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/mine/:id/cancel')
         post cancelMine(UUID id) : auth(required, providers: [identity]) -> StayCard {
             let stayDb.Stay stay = ownStay(id);
-            if (!canCancel(stay)) {
-                throw CannotCancelError();
-            }
+            ensure canCancel(stay) : CannotCancelError();
             cancelStay(stay);
             return cardOf(stay);
         }
@@ -455,8 +406,8 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
             let Array<stayDb.RoomType> types = stayDb.RoomType.where(listed: true).limit(50).all();
             let Int taken = 0;
             for type in types {
-                sellable = sellable + type.inventory;
-                taken = taken + takenOn(type.id, day);
+                sellable += type.inventory;
+                taken += takenOn(type.id, day);
             }
             return DeskSummary {
                 arrivals: stayDb.Stay.where(arrival: day, status: StayStatus.Confirmed).count(),
@@ -487,10 +438,10 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 let Int left = 0;
                 for type in types {
                     let Int taken = takenOn(type.id, night);
-                    sold = sold + taken;
+                    sold += taken;
                     left = left + type.inventory - taken;
                 }
-                points.push(OccupancyPoint { night: night.format('MMM dd'), sold: sold, left: left });
+                points.push(OccupancyPoint { night: night.format('MMM dd'), sold, left });
             }
             return points;
         }
@@ -503,16 +454,12 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 .orderBy(arrival: asc)
                 .limit(300)
                 .all();
-            let Array<CalendarStay> bars = [];
-            for stay in stays {
-                bars.push(CalendarStay {
-                    id: stay.id,
-                    title: $"{stay.guestName}, {stay.roomTypeName}",
-                    startsAt: DateTime.parse($"{stay.arrival.toISOString()}T12:00:00Z"),
-                    endsAt: DateTime.parse($"{stay.departure.toISOString()}T12:00:00Z")
-                });
-            }
-            return bars;
+            return stays.map(stay => CalendarStay {
+                id: stay.id,
+                title: $"{stay.guestName}, {stay.roomTypeName}",
+                startsAt: DateTime.parse($"{stay.arrival.toISOString()}T12:00:00Z"),
+                endsAt: DateTime.parse($"{stay.departure.toISOString()}T12:00:00Z")
+            });
         }
 
         @path('/stays/:id')
@@ -538,17 +485,11 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/check-in')
         post checkIn(AssignRequest request) : auth(required, providers: [identity], roles: [frontDesk]) -> StayCard {
             let stayDb.Stay stay = stayDb.Stay.findOrFail(request.stayId);
-            if (stay.status != StayStatus.Confirmed) {
-                throw BadMoveError();
-            }
+            ensure stay.status == StayStatus.Confirmed : BadMoveError();
             transaction(stayDb) {
                 let stayDb.Room room = stayDb.Room.where(number: request.roomNumber, roomTypeId: stay.roomTypeId).forUpdate().firstOrFail();
-                if (room.condition != RoomCondition.Ready) {
-                    throw RoomNotReadyError();
-                }
-                if (stayDb.Stay.where(roomNumber: room.number, status: StayStatus.CheckedIn).count() > 0) {
-                    throw RoomOccupiedError();
-                }
+                ensure room.condition == RoomCondition.Ready : RoomNotReadyError();
+                ensure !(stayDb.Stay.where(roomNumber: room.number, status: StayStatus.CheckedIn).count() > 0) : RoomOccupiedError();
                 stay.roomNumber = room.number;
                 stay.status = StayStatus.CheckedIn;
                 stay.save();
@@ -560,9 +501,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/stays/:id/check-out')
         post checkOut(UUID id) : auth(required, providers: [identity], roles: [frontDesk]) -> StayCard {
             let stayDb.Stay stay = stayDb.Stay.findOrFail(id);
-            if (stay.status != StayStatus.CheckedIn) {
-                throw BadMoveError();
-            }
+            ensure stay.status == StayStatus.CheckedIn : BadMoveError();
             stay.status = StayStatus.CheckedOut;
             stay.save();
             let String? number = stay.roomNumber;
@@ -579,9 +518,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/stays/:id/cancel')
         post cancelAtDesk(UUID id) : auth(required, providers: [identity], roles: [frontDesk]) -> StayCard {
             let stayDb.Stay stay = stayDb.Stay.findOrFail(id);
-            if (stay.status != StayStatus.Held && stay.status != StayStatus.Confirmed) {
-                throw CannotCancelError();
-            }
+            ensure stay.status == StayStatus.Held || stay.status == StayStatus.Confirmed : CannotCancelError();
             cancelStay(stay);
             return cardOf(stay);
         }
@@ -597,11 +534,7 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
         @path('/rooms')
         get rooms() : auth(required, providers: [identity], roles: [frontDesk]) -> Array<RoomCard> {
             let Array<stayDb.Room> rows = stayDb.Room.orderBy(number: asc).all();
-            let Array<RoomCard> cards = [];
-            for room in rows {
-                cards.push(RoomCard { ...room });
-            }
-            return cards;
+            return rows.map(room => RoomCard { ...room });
         }
 
         @path('/rooms/:id/condition')
@@ -634,13 +567,13 @@ service hotel.StayService('config/stay-service.ccfg') : version('1.0.0'), descri
                 for type in types {
                     nights.push(AvailabilityUpdate {
                         roomType: type.name,
-                        night: night,
+                        night,
                         left: type.inventory - takenOn(type.id, night),
                         nightlyRate: type.nightlyRate
                     });
                 }
             }
-            ChannelProvider.ChannelAPI.post.pushAvailability(AvailabilityPush { propertyCode: PROPERTY_CODE, nights: nights });
+            ChannelProvider.ChannelAPI.post.pushAvailability(AvailabilityPush { propertyCode: PROPERTY_CODE, nights });
         }
 
         // The day before, once. Each notice has its own key, so running this more often sends nothing twice.

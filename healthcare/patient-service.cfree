@@ -69,10 +69,9 @@ service healthcare.PatientService('config/patient-service.ccfg') : version('2.0.
     }
 
     struct AddPatientRequest {
-        String(200) fullName;
+        from patientDb.Patient: fullName;
         Date dateOfBirth;
-        Phone? phone;
-        String(30)? memberId;
+        from patientDb.Patient: phone, memberId;
     }
 
     struct CardForUserRequest {
@@ -82,22 +81,12 @@ service healthcare.PatientService('config/patient-service.ccfg') : version('2.0.
 
     /// What another service needs to know about a patient, and no more.
     struct PatientCard {
-        UUID id;
+        from patientDb.Patient: id;
         String(64)? userId;
-        String(20) recordNumber;
-        String(200) fullName;
-        Phone? phone;
-        String(30)? memberId;
-        CoverageStatus coverage;
-        String(300)? allergies;
+        from patientDb.Patient: recordNumber, fullName, phone, memberId, coverage, allergies;
     }
 
-    fn cardOf(patientDb.Patient patient) -> PatientCard {
-        return PatientCard {
-            ...patient,
-            userId: patient.userId
-        };
-    }
+    fn cardOf(patientDb.Patient patient) -> PatientCard => PatientCard { ...patient, userId: patient.userId };
 
     /// Asks the insurer. An insurer that cannot be reached leaves the patient unverified, and the
     /// front desk can ask again; it never turns into a claim that the patient is covered.
@@ -127,8 +116,8 @@ service healthcare.PatientService('config/patient-service.ccfg') : version('2.0.
         }
         return patientDb.Patient.create({
             recordNumber: generateRecordNumber(),
-            fullName: fullName,
-            userId: userId
+            fullName,
+            userId
         });
     }
 
@@ -161,10 +150,7 @@ service healthcare.PatientService('config/patient-service.ccfg') : version('2.0.
         post addWalkIn(AddPatientRequest request) : auth(required, providers: [identity], roles: [frontDesk]) -> Patient {
             let Patient created = Patient.create({
                 recordNumber: generateRecordNumber(),
-                fullName: request.fullName,
-                dateOfBirth: request.dateOfBirth,
-                phone: request.phone,
-                memberId: request.memberId
+                ...request { fullName, dateOfBirth, phone, memberId }
             });
             verifyCoverage(created);
             created.save();

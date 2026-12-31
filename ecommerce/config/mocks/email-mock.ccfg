@@ -24,25 +24,7 @@ config service ecommerce.EmailMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     flavor = "ecs-fargate";
     resources {
       requests {
@@ -64,16 +46,10 @@ config service ecommerce.EmailMock {
   }
 
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     replace rdbms emailDb from mockFlexibleServer(id: "c92b64d7-1e30-4a8f-b6c2-08a5e3f71d56", database: "email_mock");
   }
 
   profile azureVm as "azvm" extends base {
-    alias env = "AZVM";
-    alias resource = "azvm";
-
     replace rdbms emailDb from mockFlexibleServer(id: "c92b64d7-1e30-4a8f-b6c2-08a5e3f71d56", database: "email_mock");
   }
 }

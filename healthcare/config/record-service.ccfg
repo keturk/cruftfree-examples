@@ -60,15 +60,7 @@ config service healthcare.RecordService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -96,15 +88,5 @@ config service healthcare.RecordService {
     }
     replace rdbms recordDb from rdsPostgres(id: "c6675cf1-2c0b-4480-abc5-fece0245e3eb", database: "healthcare_record", poolSize: 20, maxOverflow: 10);
     replace pubsub mq from snsSqs();
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

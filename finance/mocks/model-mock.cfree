@@ -23,24 +23,19 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
     }
 
     // An agent's prompt carries each value it interpolates inside <data> delimiters.
-    fn tagged(String text, String tag) -> String {
-        return text.split($"<{tag}><data>")[1].split("</data>")[0];
-    }
+    fn tagged(String text, String tag) -> String => text.split($"<{tag}><data>")[1].split("</data>")[0];
 
-    fn deservesAFreeze(String severity, Int openOnThisAccount) -> Boolean {
-        return severity == "Critical" || openOnThisAccount >= 2;
-    }
+    fn deservesAFreeze(String severity, Int openOnThisAccount) -> Boolean =>
+        severity == "Critical" || openOnThisAccount >= 2;
 
-    fn usage() -> JSON {
-        return { input_tokens: 150, output_tokens: 40 };
-    }
+    fn usage() -> JSON => { input_tokens: 150, output_tokens: 40 };
 
     fn callTool(String name, JSON input) -> JSON {
         return {
             type: "message",
             role: "assistant",
             stop_reason: "tool_use",
-            content: [{ type: "tool_use", id: $"toolu_{Random.string(16)}", name: name, input: input }],
+            content: [{ type: "tool_use", id: $"toolu_{Random.string(16)}", name, input }],
             usage: usage()
         };
     }
@@ -51,7 +46,7 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
             type: "message",
             role: "assistant",
             stop_reason: "end_turn",
-            content: [{ type: "text", text: JSON.stringify({ text: text }) }],
+            content: [{ type: "text", text: JSON.stringify({ text }) }],
             usage: usage()
         };
     }
@@ -67,7 +62,10 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
         let Int open = JSON.get(result, "openOnThisAccount");
         if (deservesAFreeze(severity, open)) {
             modelDb.ModelCall.create({ move: ModelMove.ProposeFreeze, detail: subject });
-            return callTool("proposeFreeze", { alertId: alertId, reason: $"Severity {severity}, with {open} open on this account." });
+            return callTool("proposeFreeze", {
+                alertId,
+                reason: $"Severity {severity}, with {open} open on this account."
+            });
         }
         return finish($"{subject} looks routine. Check the source of funds before closing it.");
     }
@@ -86,7 +84,7 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
                 return afterATool(JSON.get(newest, "content"), alertId);
             }
             modelDb.ModelCall.create({ move: ModelMove.ReadAlert, detail: alertId });
-            return callTool("readAlert", { alertId: alertId });
+            return callTool("readAlert", { alertId });
         }
     }
 

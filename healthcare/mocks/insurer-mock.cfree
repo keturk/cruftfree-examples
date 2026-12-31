@@ -67,29 +67,20 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
     }
 
     struct SubmitClaimRequest {
-        String(30) memberId;
+        from insurerDb.ReceivedClaim: memberId;
         String(40) visitReference;
-        Money billedAmount;
-        String(120) idempotencyKey;
+        from insurerDb.ReceivedClaim: billedAmount, idempotencyKey;
     }
 
     struct ClaimAnswer {
         String(40) id;
-        ClaimDecision decision;
-        Money insurerPays;
-        Money patientOwes;
-        String(200)? reason;
+        from insurerDb.ReceivedClaim: decision, insurerPays, patientOwes, reason;
     }
 
     /// The amount above which a person looks at the claim first.
     const REVIEW_ABOVE = 500.00;
 
-    fn answerOf(insurerDb.ReceivedClaim claim) -> ClaimAnswer {
-        return ClaimAnswer {
-            ...claim,
-            id: claim.claimNumber
-        };
-    }
+    fn answerOf(insurerDb.ReceivedClaim claim) -> ClaimAnswer => ClaimAnswer { ...claim, id: claim.claimNumber };
 
     // The insurer's public API: exactly the InsurerProvider contract.
     rest_api InsurerAPI : basePath('/v1'), rdbms(insurerDb) {
@@ -113,9 +104,7 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
             if (member == null || !member.isActive) {
                 return answerOf(ReceivedClaim.create({
                     claimNumber: number,
-                    idempotencyKey: request.idempotencyKey,
-                    memberId: request.memberId,
-                    billedAmount: request.billedAmount,
+                    ...request { idempotencyKey, memberId, billedAmount },
                     insurerPays: 0.00,
                     patientOwes: request.billedAmount,
                     decision: ClaimDecision.Denied,
@@ -125,9 +114,7 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
             if (request.billedAmount > REVIEW_ABOVE) {
                 return answerOf(ReceivedClaim.create({
                     claimNumber: number,
-                    idempotencyKey: request.idempotencyKey,
-                    memberId: request.memberId,
-                    billedAmount: request.billedAmount,
+                    ...request { idempotencyKey, memberId, billedAmount },
                     insurerPays: 0.00,
                     patientOwes: 0.00,
                     decision: ClaimDecision.InReview
@@ -135,9 +122,7 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
             }
             return answerOf(ReceivedClaim.create({
                 claimNumber: number,
-                idempotencyKey: request.idempotencyKey,
-                memberId: request.memberId,
-                billedAmount: request.billedAmount,
+                ...request { idempotencyKey, memberId, billedAmount },
                 insurerPays: request.billedAmount - member.copay,
                 patientOwes: member.copay,
                 decision: ClaimDecision.Approved
@@ -146,10 +131,7 @@ service healthcare.InsurerMock('config/mocks/insurer-mock.ccfg')
 
         @path('/claims/:id')
         get claimById(String id) : auth(required, providers: [insurerKeys]) -> ClaimAnswer {
-            let ReceivedClaim? claim = ReceivedClaim.where(claimNumber: id).first();
-            if (claim == null) {
-                throw NoSuchClaimError();
-            }
+            let ReceivedClaim claim = ReceivedClaim.where(claimNumber: id).first() ?? throw NoSuchClaimError();
             return answerOf(claim);
         }
     }

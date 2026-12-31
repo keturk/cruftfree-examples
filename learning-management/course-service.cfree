@@ -150,9 +150,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         Text body;
     }
 
-    fn outlineOf(courseDb.Lesson lesson) -> LessonOutline {
-        return LessonOutline { ...lesson };
-    }
+    fn outlineOf(courseDb.Lesson lesson) -> LessonOutline => LessonOutline { ...lesson };
 
     // Open to anyone: the catalog and each course's syllabus.
     rest_api CatalogAPI : basePath('/api/v1/catalog'), rdbms(courseDb) {
@@ -164,9 +162,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         @path('/courses/:id')
         get courseById(UUID id) : auth(public) -> CoursePage {
             let Course course = Course.findOrFail(id);
-            if (course.status != CourseStatus.Published) {
-                throw NotPublishedError();
-            }
+            ensure course.status == CourseStatus.Published : NotPublishedError();
             let Array<Lesson> lessons = Lesson.where(courseId: id).orderBy(position: asc).limit(200).all();
             return CoursePage {
                 ...course,
@@ -193,10 +189,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         @path('/courses')
         post createCourse(CreateCourseRequest request) : auth(required, providers: [identity], roles: [instructor]) -> Course {
             return Course.create({
-                title: request.title,
-                summary: request.summary,
-                level: request.level,
-                price: request.price,
+                ...request { title, summary, level, price },
                 instructorName: (Auth.identity.fullName ?? Auth.identity.email).toString()
             });
         }
@@ -213,14 +206,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
             let Lesson lesson = Lesson.create({
                 courseId: course.id,
                 position: course.lessonCount + 1,
-                title: request.title,
-                minutes: request.minutes,
-                body: request.body,
-                question: request.question,
-                optionA: request.optionA,
-                optionB: request.optionB,
-                optionC: request.optionC,
-                rightAnswer: request.rightAnswer
+                ...request { title, minutes, body, question, optionA, optionB, optionC, rightAnswer }
             });
             course.lessonCount = course.lessonCount + 1;
             course.totalMinutes = course.totalMinutes + request.minutes;
@@ -231,9 +217,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         @path('/courses/:id/publish')
         post publish(UUID id) : auth(required, providers: [identity], roles: [instructor]) -> Course {
             let Course course = Course.findOrFail(id);
-            if (course.lessonCount == 0) {
-                throw EmptyCourseError();
-            }
+            ensure course.lessonCount != 0 : EmptyCourseError();
             course.status = CourseStatus.Published;
             course.publishedAt = DateTime.now();
             course.save();
@@ -254,9 +238,7 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         @path('/cards/:id')
         get card(UUID id) : auth(service, providers: [machine]) -> CourseCard {
             let Course course = Course.findOrFail(id);
-            if (course.status != CourseStatus.Published) {
-                throw NotPublishedError();
-            }
+            ensure course.status == CourseStatus.Published : NotPublishedError();
             return CourseCard { ...course };
         }
 

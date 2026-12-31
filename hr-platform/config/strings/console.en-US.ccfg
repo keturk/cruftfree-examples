@@ -76,19 +76,13 @@ config strings hr.Console locale "en-US" {
     envelopeSettled  = "Envelope settled.";
   }
   labels {
-    page.Dashboard     = "Dashboard";
-    page.People        = "People";
     page.TimeOffQueue  = "Time off";
-    page.PayRuns       = "Pay runs";
     page.RunPage       = "Pay run";
-    page.PayProfiles   = "Pay profiles";
     page.Postings      = "Roles";
     page.PipelineBoard = "Candidates";
-    page.Candidate     = "Candidate";
     page.Payouts       = "Bank";
     page.Checks        = "Background checks";
     page.Envelopes     = "E-signatures";
-    page.NotFound      = "Not found";
     field.Employee.employeeNumber = "Number";
     field.Employee.fullName = "Name";
     field.Employee.employmentType = "Type";
@@ -97,7 +91,6 @@ config strings hr.Console locale "en-US" {
     field.TimeOffRequest.employeeName = "Who";
     field.TimeOffRequest.firstDay = "From";
     field.TimeOffRequest.lastDay = "To";
-    field.TimeOffRequest.decidedBy = "Decided by";
     field.PayRun.period = "Month";
     field.PayRun.totalGross = "Gross";
     field.PayRun.totalNet = "Net";
@@ -110,7 +103,6 @@ config strings hr.Console locale "en-US" {
     field.JobPosting.salaryFrom = "From";
     field.JobPosting.salaryTo = "To";
     field.BankPayout.createdAt = "Sent";
-    field.BankPayout.accountEnding = "Account ending";
     field.BankPayout.rejectionReason = "Why rejected";
     field.VendorCheck.createdAt = "Started";
     field.VendorCheck.candidateName = "Candidate";

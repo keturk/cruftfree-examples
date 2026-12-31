@@ -103,19 +103,19 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
     }
 
     subscribe AccountEvents {
-        on AccountOpened(UUID accountId, String accountNumber, String ownerUserId, AccountType type) {
+        on AccountOpened(accountId, accountNumber, ownerUserId, type) {
             if (ledgerDb.LedgerAccount.where(accountId: accountId).first() == null) {
                 ledgerDb.LedgerAccount.create({
-                    accountId: accountId,
-                    accountNumber: accountNumber,
-                    ownerUserId: ownerUserId,
-                    type: type,
+                    accountId,
+                    accountNumber,
+                    ownerUserId,
+                    type,
                     balance: 0.00
                 });
             }
         }
 
-        on AccountStatusChanged(UUID accountId, String accountNumber, AccountStatus oldStatus, AccountStatus newStatus) {
+        on AccountStatusChanged(accountId, newStatus) {
             let ledgerDb.LedgerAccount? account = ledgerDb.LedgerAccount.where(accountId: accountId).first();
             if (account != null) {
                 account.status = newStatus;
@@ -166,15 +166,14 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
             let ledgerDb.LedgerAccount second = ledgerDb.LedgerAccount.where(id: secondId).forUpdate().firstOrFail();
             let ledgerDb.LedgerAccount from = first.id == transfer.fromAccountId ? first : second;
             let ledgerDb.LedgerAccount to = first.id == transfer.toAccountId ? first : second;
-            if (from.status != AccountStatus.Active || to.status != AccountStatus.Active) {
-                throw AccountNotActiveError();
-            }
-            if (from.accountNumber != CLEARING_ACCOUNT_NUMBER && from.balance < transfer.amount) {
-                throw InsufficientFundsError();
-            }
-            from.balance = from.balance - transfer.amount;
+            ensure from.status == AccountStatus.Active && to.status == AccountStatus.Active : AccountNotActiveError();
+            ensure from.accountNumber == CLEARING_ACCOUNT_NUMBER || !(from.balance < transfer.amount)
+                : InsufficientFundsError();
+            let Money debitedBalance = from.balance - transfer.amount;
+            from.balance = debitedBalance;
             from.save();
-            to.balance = to.balance + transfer.amount;
+            let Money creditedBalance = to.balance + transfer.amount;
+            to.balance = creditedBalance;
             to.save();
             let String debitLine = transfer.memo ?? (transfer.payeeName ?? $"To {to.accountNumber}");
             let String creditLine = transfer.memo ?? $"From {from.accountNumber}";
@@ -189,9 +188,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
 
     fn ownedAccount(UUID id, String userId) -> ledgerDb.LedgerAccount {
         let ledgerDb.LedgerAccount account = ledgerDb.LedgerAccount.findOrFail(id);
-        if (account.ownerUserId != userId) {
-            throw NotYourAccountError();
-        }
+        ensure account.ownerUserId == userId : NotYourAccountError();
         return account;
     }
 
@@ -206,19 +203,15 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
         get statement(UUID id) : auth(required, providers: [identity]) -> Statement {
             let LedgerAccount account = ownedAccount(id, Auth.userId());
             let Array<LedgerEntry> entries = LedgerEntry.where(accountId: account.id).orderBy(createdAt: desc).limit(100).all();
-            return Statement { account: account, entries: entries };
+            return Statement { account, entries };
         }
 
         @path('/transfers')
         post transfer(TransferRequest request) : auth(required, providers: [identity]) -> Transfer {
             let LedgerAccount from = ownedAccount(request.fromAccountId, Auth.userId());
-            let LedgerAccount? to = LedgerAccount.where(accountNumber: request.toAccountNumber).first();
-            if (to == null) {
-                throw NoSuchPayeeError();
-            }
-            if (to.id == from.id) {
-                throw SameAccountError();
-            }
+            let LedgerAccount to = LedgerAccount.where(accountNumber: request.toAccountNumber).first()
+                ?? throw NoSuchPayeeError();
+            ensure to.id != from.id : SameAccountError();
             let Transfer created = Transfer.create({
                 reference: generateTransferReference(),
                 kind: TransferKind.Internal,
@@ -238,9 +231,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
         @path('/payouts')
         post payout(PayoutRequest request) : auth(required, providers: [identity]) -> Transfer {
             let LedgerAccount from = ownedAccount(request.fromAccountId, Auth.userId());
-            if (from.balance < request.amount) {
-                throw InsufficientFundsError();
-            }
+            ensure !(from.balance < request.amount) : InsufficientFundsError();
             let LedgerAccount clearing = LedgerAccount.where(accountNumber: CLEARING_ACCOUNT_NUMBER).firstOrFail();
             let Transfer created = Transfer.create({
                 reference: generateTransferReference(),
@@ -250,10 +241,7 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
                 toAccountId: clearing.id,
                 fromNumber: from.accountNumber,
                 toNumber: clearing.accountNumber,
-                amount: request.amount,
-                memo: request.memo,
-                payeeName: request.payeeName,
-                payeeIban: request.payeeIban
+                ...request { amount, memo, payeeName, payeeIban }
             });
             let Screening screening = SanctionsProvider.SanctionsAPI.post.screen(ScreenRequest { name: request.payeeName, reference: created.reference });
             if (screening.hit) {
@@ -315,10 +303,8 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
         // Cash paid in at a counter: money enters through the bank's clearing account.
         @path('/deposits')
         post deposit(DepositRequest request) : auth(required, providers: [identity], roles: [teller]) -> Transfer {
-            let LedgerAccount? to = LedgerAccount.where(accountNumber: request.accountNumber).first();
-            if (to == null) {
-                throw NoSuchPayeeError();
-            }
+            let LedgerAccount to = LedgerAccount.where(accountNumber: request.accountNumber).first()
+                ?? throw NoSuchPayeeError();
             let LedgerAccount clearing = LedgerAccount.where(accountNumber: CLEARING_ACCOUNT_NUMBER).firstOrFail();
             let Transfer created = Transfer.create({
                 reference: generateTransferReference(),
@@ -346,12 +332,14 @@ service finance.TransactionService('config/transaction-service.ccfg') : version(
                 let Money total = 0.00;
                 let Boolean balanced = true;
                 for transfer in posted {
-                    total = total + transfer.amount;
+                    total += transfer.amount;
                     if (ledgerDb.LedgerEntry.where(transferId: transfer.id).count() != 2) {
                         balanced = false;
                     }
                 }
-                ledgerDb.Reconciliation.create({ day: since, transferCount: posted.length, postedAmount: total, balanced: balanced });
+                ledgerDb.Reconciliation.create({
+                    day: since, transferCount: posted.length, postedAmount: total, balanced
+                });
             }
         }
     }

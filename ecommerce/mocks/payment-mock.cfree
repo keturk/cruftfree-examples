@@ -44,16 +44,11 @@ service ecommerce.PaymentMock('config/mocks/payment-mock.ccfg')
 
     struct CreateChargeRequest {
         String(60) cardToken;
-        Money amount;
-        String(3) currency;
-        String(80) reference;
-        String(120) idempotencyKey;
+        from paymentDb.CardCharge: amount, currency, reference, idempotencyKey;
     }
 
     struct RefundChargeRequest {
-        String(40) chargeId;
-        Money amount;
-        String(120) idempotencyKey;
+        from paymentDb.CardCharge: chargeId, amount, idempotencyKey;
     }
 
     struct Charge {
@@ -65,9 +60,8 @@ service ecommerce.PaymentMock('config/mocks/payment-mock.ccfg')
     /// The token that shows a decline.
     const DECLINED_TOKEN = "tok_declined";
 
-    fn answerOf(paymentDb.CardCharge charge) -> Charge {
-        return Charge { id: charge.chargeId, status: charge.status, declineReason: charge.declineReason };
-    }
+    fn answerOf(paymentDb.CardCharge charge) -> Charge =>
+        Charge { id: charge.chargeId, status: charge.status, declineReason: charge.declineReason };
 
     // The vendor's public API: exactly the PaymentProvider contract.
     rest_api PaymentAPI : basePath('/v1'), rdbms(paymentDb) {
@@ -80,9 +74,7 @@ service ecommerce.PaymentMock('config/mocks/payment-mock.ccfg')
             let Boolean declined = request.cardToken == DECLINED_TOKEN;
             let CardCharge created = CardCharge.create({
                 chargeId: $"ch_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                cardToken: request.cardToken,
-                amount: request.amount,
+                ...request { idempotencyKey, cardToken, amount },
                 refunded: 0.00,
                 currency: request.currency,
                 reference: request.reference,
@@ -94,11 +86,9 @@ service ecommerce.PaymentMock('config/mocks/payment-mock.ccfg')
 
         @path('/refunds')
         post refundCharge(RefundChargeRequest request) : auth(required, providers: [paymentKeys]) -> Charge {
-            let CardCharge? charge = CardCharge.where(chargeId: request.chargeId).first();
-            if (charge == null) {
-                throw NoSuchChargeError();
-            }
-            charge.refunded = charge.refunded + request.amount;
+            let CardCharge charge = CardCharge.where(chargeId: request.chargeId).first() ?? throw NoSuchChargeError();
+            let Money refunded = charge.refunded + request.amount;
+            charge.refunded = refunded;
             if (charge.refunded >= charge.amount) {
                 charge.status = ChargeStatus.Refunded;
             }

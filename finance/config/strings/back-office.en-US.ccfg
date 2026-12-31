@@ -71,35 +71,22 @@ config strings finance.BackOffice locale "en-US" {
     modelSubtitle      = "Every move the analyst's model made. A script plays the model here.";
   }
   labels {
-    page.Freezes     = "Freezes";
     page.ModelTurns  = "Model";
     field.ComplianceAlert.analystNote = "Analyst says";
     field.ComplianceAlert.freezeStage = "Freeze";
     filter.AlertList.freezeStage = "Freeze";
     action.AlertList.askAnalyst = "Ask the analyst";
     field.ModelCall.createdAt = "When";
-    field.ModelCall.move     = "Move";
-    field.ModelCall.detail   = "Detail";
     filter.TurnList.move     = "Move";
     enum.FreezeStage.Waiting = "Waiting on an officer";
-    enum.FreezeStage.Frozen  = "Frozen";
-    enum.FreezeStage.Declined = "Declined";
-    enum.FreezeStage.Lapsed  = "Lapsed";
     enum.ModelMove.ReadAlert = "Read an alert";
     enum.ModelMove.ProposeFreeze = "Proposed a freeze";
     enum.ModelMove.Answer    = "Answered";
-    page.Dashboard   = "Dashboard";
-    page.Customers   = "Customers";
     page.AccountList = "Accounts";
-    page.Transfers   = "Transfers";
-    page.Counter     = "Counter";
-    page.Alerts      = "Alerts";
     page.Audit       = "Audit trail";
-    page.Ledger      = "Ledger";
     page.Payments    = "Payments sent";
     page.Checks      = "Identity checks";
     page.Screenings  = "Sanctions screening";
-    page.NotFound    = "Not found";
     field.Customer.createdAt      = "Joined";
     field.Customer.fullName       = "Name";
     field.Customer.documentLast4  = "Document ends";
@@ -114,7 +101,6 @@ config strings finance.BackOffice locale "en-US" {
     field.Transfer.payeeName      = "Payee";
     field.Transfer.holdReason     = "Why held";
     field.ComplianceAlert.createdAt = "Raised";
-    field.ComplianceAlert.reviewNote = "Review note";
     field.AuditEvent.createdAt    = "When";
     field.LedgerEntry.createdAt   = "When";
     field.LedgerEntry.accountNumber = "Account";

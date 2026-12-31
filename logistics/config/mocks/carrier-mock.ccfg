@@ -31,15 +31,7 @@ config service logistics.CarrierMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -59,13 +51,4 @@ config service logistics.CarrierMock {
     replace rdbms carrierDb from rdsPostgres(id: "3f29a643-52ab-4fd2-82c0-06431e6f3d51", database: "logistics_carrier_mock");
   }
 
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
 }

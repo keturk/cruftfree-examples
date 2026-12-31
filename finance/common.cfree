@@ -22,12 +22,9 @@ module finance.common {
     const REVIEW_THRESHOLD = 10000.00;
 
     /// An account number nobody can guess or count through.
-    fn generateAccountNumber() -> String {
-        return $"QB{Random.string(10, '0123456789')}";
-    }
+    fn generateAccountNumber() -> String => $"QB{Random.string(10, '0123456789')}";
 
     /// A reference a customer can quote.
-    fn generateTransferReference() -> String {
-        return $"TR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
-    }
+    fn generateTransferReference() -> String =>
+        $"TR-{DateTime.now().format('yyyyMMdd')}-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
 }

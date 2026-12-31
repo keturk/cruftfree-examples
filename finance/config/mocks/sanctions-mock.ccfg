@@ -24,15 +24,7 @@ config service finance.SanctionsMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -50,15 +42,5 @@ config service finance.SanctionsMock {
       triggers = [];
     }
     replace rdbms sanctionsDb from rdsPostgres(id: "8b2e4d71-c5a6-4f93-b018-6d3f7a29c0e4", database: "finance_sanctions_mock");
-  }
-
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

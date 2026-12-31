@@ -94,7 +94,7 @@ app helpdesk.Console('config/console-app.ccfg') : version('1.0.0') {
         data { tickets = TicketService.AgentAPI.get.queue() : poll(15s); }
 
         fn drop(UUID id, TicketStatus status) {
-            TicketService.AgentAPI.post.move(id: id, request: MoveRequest { status: status });
+            TicketService.AgentAPI.post.move(id: id, request: MoveRequest { status });
             tickets.refresh();
         }
 
@@ -163,7 +163,7 @@ app helpdesk.Console('config/console-app.ccfg') : version('1.0.0') {
         }
 
         fn sendSaved(String body) {
-            TicketService.AgentAPI.post.reply(request: ThreadEntry { ticketId: id, body: body });
+            TicketService.AgentAPI.post.reply(request: ThreadEntry { ticketId: id, body });
             pickingSaved = false;
             thread.refresh();
             Ui.toast(Msg.replySent, tone: success);

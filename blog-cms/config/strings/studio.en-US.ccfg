@@ -51,16 +51,10 @@ config strings blog.Studio locale "en-US" {
     page.MyPosts    = "My articles";
     page.NewPost    = "New article";
     page.PostDetail = "Article";
-    page.Desk       = "Desk";
     page.Queue      = "All articles";
-    page.Moderation = "Moderation";
-    page.Audience   = "Audience";
-    page.Authors    = "Authors";
-    page.NotFound   = "Not found";
     field.Post.updatedAt = "Last edited";
     field.Post.authorName = "Author";
     field.Post.status = "State";
-    field.Post.scheduledFor = "Scheduled for";
     field.Post.publishedAt = "Published";
     field.Post.readingMinutes = "Minutes to read";
     field.Post.commentCount = "Comments";

@@ -20,12 +20,12 @@ app fooddelivery.Kitchen('config/kitchen-app.ccfg') : version('2.0.0') {
     }
 
     fn setOpen(UUID id, Boolean isOpen) {
-        RestaurantService.KitchenMenuAPI.post.setOpen(id, { isOpen: isOpen });
+        RestaurantService.KitchenMenuAPI.post.setOpen(id, { isOpen });
         Ui.toast(Msg.saved, tone: success);
     }
 
     fn setAvailable(UUID id, Boolean isAvailable) {
-        RestaurantService.KitchenMenuAPI.post.setAvailable(id, { isAvailable: isAvailable });
+        RestaurantService.KitchenMenuAPI.post.setAvailable(id, { isAvailable });
         Ui.toast(Msg.saved, tone: success);
     }
 

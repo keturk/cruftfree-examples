@@ -55,15 +55,12 @@ config strings hotel.Guest locale "en-US" {
     page.RoomPage   = "Room";
     page.Offers     = "What is free";
     page.Review     = "Hold this room";
-    page.Pay        = "Pay";
     page.Stays      = "Your stays";
     page.StayPage   = "Stay";
-    page.NotFound   = "Not found";
     enum.StayStatus.Held = "Waiting for payment";
     enum.StayStatus.Confirmed = "Booked";
     enum.StayStatus.CheckedIn = "Staying now";
     enum.StayStatus.CheckedOut = "Stayed";
-    enum.StayStatus.Cancelled = "Cancelled";
     enum.StayStatus.Expired = "Lapsed";
   }
 }

@@ -44,24 +44,14 @@ service helpdesk.KnowledgeService('config/knowledge-service.ccfg') : version('1.
         Boolean helped;
     }
 
-    fn cardOf(knowledgeDb.Article article) -> ArticleCard {
-        return ArticleCard { ...article };
-    }
+    fn cardOf(knowledgeDb.Article article) -> ArticleCard => ArticleCard { ...article };
 
-    fn cardsOf(Array<knowledgeDb.Article> articles) -> Array<ArticleCard> {
-        let Array<ArticleCard> cards = [];
-        for article in articles {
-            cards.push(cardOf(article));
-        }
-        return cards;
-    }
+    fn cardsOf(Array<knowledgeDb.Article> articles) -> Array<ArticleCard> =>
+        articles.map(article => cardOf(article));
 
     /// A draft does not exist as far as a reader can tell.
     fn publishedArticle(UUID id) -> knowledgeDb.Article {
-        let knowledgeDb.Article? article = knowledgeDb.Article.where(id: id, published: true).first();
-        if (article == null) {
-            throw NoSuchArticleError();
-        }
+        let knowledgeDb.Article article = knowledgeDb.Article.where(id: id, published: true).first() ?? throw NoSuchArticleError();
         return article;
     }
 
@@ -90,9 +80,11 @@ service helpdesk.KnowledgeService('config/knowledge-service.ccfg') : version('1.
         post vote(UUID id, VoteRequest request) : auth(public) -> ArticleCard {
             let knowledgeDb.Article found = publishedArticle(id);
             if (request.helped) {
-                found.helpful = found.helpful + 1;
+                let Int helpful = found.helpful + 1;
+                found.helpful = helpful;
             } else {
-                found.notHelpful = found.notHelpful + 1;
+                let Int notHelpful = found.notHelpful + 1;
+                found.notHelpful = notHelpful;
             }
             found.save();
             return cardOf(found);

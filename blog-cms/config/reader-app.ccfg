@@ -25,8 +25,7 @@ config app blog.Reader {
     ios { teamId = "ABCDE12345"; }
     web { domain { name = "fieldnotes.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
+
   profile production as "prod" extends base {
     web { port = 4200; }
   }

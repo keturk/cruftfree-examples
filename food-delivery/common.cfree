@@ -12,7 +12,5 @@ module fooddelivery.common {
     }
 
     /// An order number a customer can read out loud.
-    fn generateOrderNumber() -> String {
-        return $"SB-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
-    }
+    fn generateOrderNumber() -> String => $"SB-{Random.string(6, '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ')}";
 }

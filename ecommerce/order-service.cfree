@@ -53,15 +53,11 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
     }
 
     struct OrderView {
-        UUID id;
+        from orderDb.Order: id;
         String orderNumber;
-        OrderStatus status;
+        from orderDb.Order: status;
         DateTime placedAt;
-        Money subtotal;
-        Money tax;
-        Money shippingCost;
-        Money total;
-        Address shippingAddress;
+        from orderDb.Order: subtotal, tax, shippingCost, total, shippingAddress;
         String? cancellationReason;
         Boolean canCancel;
         String customerName;
@@ -216,10 +212,10 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
     // A customer's status check reads this cache, so the order's own events keep it right.
     subscribe OrderEvents {
-        on OrderStatusChanged(UUID orderId, OrderStatus oldStatus, OrderStatus newStatus) {
+        on OrderStatusChanged(orderId, newStatus) {
             let Order order = orderDb.Order.findOrFail(orderId);
             redis.OrderCache.set(orderId, {
-                orderId: orderId,
+                orderId,
                 orderNumber: order.orderNumber,
                 status: newStatus,
                 total: order.total
@@ -228,7 +224,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
     }
 
     subscribe PaymentEvents {
-        on PaymentProcessed(UUID paymentId, UUID orderId, Money amount) {
+        on PaymentProcessed(paymentId, orderId, amount) {
             let Order order = orderDb.Order.findOrFail(orderId);
             // A customer may have cancelled while the charge was out; PaymentService refunds that one.
             if (order.status == OrderStatus.PaymentPending) {
@@ -241,7 +237,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             }
         }
 
-        on PaymentFailed(UUID paymentId, UUID orderId, String reason) {
+        on PaymentFailed(orderId, reason) {
             let Order order = orderDb.Order.findOrFail(orderId);
             if (order.status == OrderStatus.PaymentPending) {
                 transaction(orderDb) {
@@ -252,7 +248,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             }
         }
 
-        on PaymentRefunded(UUID paymentId, UUID orderId, Money amount) {
+        on PaymentRefunded(orderId) {
             let Order order = orderDb.Order.findOrFail(orderId);
             transaction(orderDb) {
                 order.status = OrderStatus.Refunded;
@@ -262,7 +258,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
     }
 
     subscribe ShipmentEvents {
-        on ShipmentCreated(UUID shipmentId, UUID orderId) {
+        on ShipmentCreated(shipmentId, orderId) {
             let Order order = orderDb.Order.findOrFail(orderId);
             if (order.isOnItsWay) {
                 transaction(orderDb) {
@@ -273,7 +269,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             }
         }
 
-        on ShipmentDispatched(UUID shipmentId, UUID orderId, String trackingNumber) {
+        on ShipmentDispatched(orderId) {
             let Order order = orderDb.Order.findOrFail(orderId);
             if (order.isOnItsWay) {
                 transaction(orderDb) {
@@ -283,7 +279,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             }
         }
 
-        on ShipmentDelivered(UUID shipmentId, UUID orderId, DateTime deliveredAt) {
+        on ShipmentDelivered(orderId) {
             let Order order = orderDb.Order.findOrFail(orderId);
             if (order.isOnItsWay) {
                 transaction(orderDb) {
@@ -293,7 +289,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             }
         }
 
-        on ShipmentFailed(UUID shipmentId, UUID orderId, String reason) {
+        on ShipmentFailed(orderId) {
             let Order order = orderDb.Order.findOrFail(orderId);
             if (order.isOnItsWay) {
                 transaction(orderDb) {
@@ -325,24 +321,18 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
     }
 
     fn viewOf(orderDb.Order order) -> OrderView {
-        let Array<OrderLineView> lines = [];
-        for item in orderDb.OrderItem.where(orderId: order.id).orderBy(productName: asc).all() {
-            lines.push(OrderLineView {
-                ...item
-            });
-        }
+        let Array<OrderLineView> lines = orderDb.OrderItem.where(orderId: order.id).orderBy(productName: asc).all()
+            .map(item => OrderLineView { ...item });
         return OrderView {
             ...order,
             placedAt: order.createdAt,
             customerEmail: order.customerEmail.toString(),
-            lines: lines
+            lines
         };
     }
 
     fn cancel(orderDb.Order order, String reason) {
-        if (!order.canCancel) {
-            throw CannotCancelError();
-        }
+        ensure order.canCancel : CannotCancelError();
         transaction(orderDb) {
             order.status = OrderStatus.Cancelled;
             order.cancellationReason = reason;
@@ -374,16 +364,12 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
         @path('/:id')
         get orderById(UUID id) : auth(required, providers: [identity]) -> OrderView {
             let Order order = orderDb.Order.findOrFail(id);
-            if (order.customerId != Auth.userId()) {
-                throw NotYourOrderError();
-            }
+            ensure order.customerId == Auth.userId() : NotYourOrderError();
             return viewOf(order);
         }
 
         post createOrder(CreateOrderRequest request) : auth(required, providers: [identity]) -> OrderView {
-            if (request.items.length() == 0) {
-                throw EmptyOrderError();
-            }
+            ensure request.items.length() != 0 : EmptyOrderError();
             if (request.idempotencyKey != null) {
                 let IdempotencyKey? seen = orderDb.IdempotencyKey
                     .where(key: request.idempotencyKey, operation: "create_order")
@@ -397,13 +383,11 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
             let UUID reservationId = uuid();
             let ReservationResponse reservation = ProductService.ProductInternalAPI.post.reserveInventory({
-                reservationId: reservationId,
+                reservationId,
                 items: request.items,
                 ttlSeconds: 600
             });
-            if (!reservation.success) {
-                throw NotEnoughStockError();
-            }
+            ensure reservation.success : NotEnoughStockError();
 
             let Order order = orderDb.Order.create({
                 orderNumber: generateOrderNumber(),
@@ -426,7 +410,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
             for line in request.items {
                 let ProductFacts product = ProductService.ProductInternalAPI.get.productFacts(id: line.productId);
                 orderDb.OrderItem.create({
-                    order: order,
+                    order,
                     productId: line.productId,
                     productName: product.name,
                     quantity: line.quantity,
@@ -455,9 +439,7 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
         @path('/:id/cancel')
         post cancelOrder(UUID id, CancelOrderRequest request) : auth(required, providers: [identity]) -> OrderView {
             let Order order = orderDb.Order.findOrFail(id);
-            if (order.customerId != Auth.userId()) {
-                throw NotYourOrderError();
-            }
+            ensure order.customerId == Auth.userId() : NotYourOrderError();
             cancel(order, request.reason ?? "You cancelled this order.");
             return viewOf(order);
         }
@@ -469,16 +451,19 @@ service ecommerce.OrderService('config/order-service.ccfg') : version('2.0.0'), 
 
         @path('/summary')
         get summary() : auth(required, providers: [identity], roles: [admin]) -> OrderSummary {
-            let Array<StatusCount> byStatus = [];
-            for status in [OrderStatus.PaymentPending, OrderStatus.Confirmed, OrderStatus.Processing, OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Cancelled, OrderStatus.Refunded, OrderStatus.DeliveryProblem] {
-                byStatus.push(StatusCount { status: status, orders: orderDb.Order.where(status: status).count() });
-            }
+            let Array<StatusCount> byStatus = [
+                OrderStatus.PaymentPending, OrderStatus.Confirmed,
+                OrderStatus.Processing, OrderStatus.Shipped,
+                OrderStatus.Delivered, OrderStatus.Cancelled,
+                OrderStatus.Refunded, OrderStatus.DeliveryProblem
+            ]
+                .map(status => StatusCount { status, orders: orderDb.Order.where(status: status).count() });
             return OrderSummary {
                 placedToday: orderDb.Order.where(createdAt: gte(DateTime.now().startOfDay())).count(),
                 waitingToShip: orderDb.Order.whereIn(status: [OrderStatus.Confirmed, OrderStatus.Processing]).count(),
                 shippedNow: orderDb.Order.where(status: OrderStatus.Shipped).count(),
                 deliveryProblems: orderDb.Order.where(status: OrderStatus.DeliveryProblem).count(),
-                byStatus: byStatus
+                byStatus
             };
         }
 

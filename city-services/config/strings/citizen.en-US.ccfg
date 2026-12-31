@@ -16,10 +16,7 @@ config strings cityservices.Citizen locale "en-US" {
     notFoundBody   = "That page does not exist or has moved.";
   }
   labels {
-    page.Report   = "Report";
     page.Find     = "Track";
     page.Track    = "Your report";
-    page.Places   = "Places";
-    page.NotFound = "Not found";
   }
 }

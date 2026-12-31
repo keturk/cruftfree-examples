@@ -43,15 +43,7 @@ config service fooddelivery.OrderService {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile azure as "azure" extends base {
-    alias env = "AZURE";
-    alias resource = "azure";
-
     // Consumers run inside the web app, not in separate compute.
     runtime { consumers = "in-process"; }
 
@@ -65,15 +57,5 @@ config service fooddelivery.OrderService {
     }
     replace rdbms orderDb from azurePostgres(id: "8ecce4c7-ee2f-4df1-b849-6f60b40ff190", database: "fooddelivery_order", poolSize: 20, maxOverflow: 10);
     replace pubsub mq from azureEventHubs();
-  }
-
-  profile development as "dev" extends azure {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
   }
 }

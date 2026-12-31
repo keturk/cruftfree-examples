@@ -128,11 +128,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
         Int devices;
     }
 
-    fn cardOf(deviceDb.Device device) -> DeviceCard {
-        return DeviceCard {
-            ...device
-        };
-    }
+    fn cardOf(deviceDb.Device device) -> DeviceCard => DeviceCard { ...device };
 
     // What the operations team and technicians read.
     rest_api FleetAPI : basePath('/api/v1/fleet'), rdbms(deviceDb) {
@@ -164,14 +160,10 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
         post register(RegisterDeviceRequest request) : auth(required, providers: [identity], roles: [opsLead]) -> Device {
             let Site site = Site.findOrFail(request.siteId);
             return Device.create({
-                serialNumber: request.serialNumber,
-                name: request.name,
-                kind: request.kind,
+                ...request { serialNumber, name, kind },
                 siteId: site.id,
                 siteName: site.name,
-                firmwareVersion: request.firmwareVersion,
-                minTemperature: request.minTemperature,
-                maxTemperature: request.maxTemperature
+                ...request { firmwareVersion, minTemperature, maxTemperature }
             });
         }
 
@@ -190,10 +182,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
         // A device was heard from: it is online, and the caller gets the range to judge the reading by.
         @path('/seen')
         post seen(SeenRequest request) : auth(service, providers: [machine]) -> DeviceCard {
-            let Device? device = Device.where(serialNumber: request.serialNumber).first();
-            if (device == null) {
-                throw UnknownDeviceError();
-            }
+            let Device device = Device.where(serialNumber: request.serialNumber).first() ?? throw UnknownDeviceError();
             device.lastSeenAt = DateTime.now();
             if (device.status != DeviceStatus.Retired) {
                 device.status = DeviceStatus.Online;
@@ -210,10 +199,7 @@ service iot.DeviceService('config/device-service.ccfg') : version('2.0.0'), desc
 
         @path('/firmware')
         post firmwareReported(FirmwareReportRequest request) : auth(service, providers: [machine]) -> DeviceCard {
-            let Device? device = Device.where(serialNumber: request.serialNumber).first();
-            if (device == null) {
-                throw UnknownDeviceError();
-            }
+            let Device device = Device.where(serialNumber: request.serialNumber).first() ?? throw UnknownDeviceError();
             device.firmwareVersion = request.firmwareVersion;
             device.save();
             return cardOf(device);
