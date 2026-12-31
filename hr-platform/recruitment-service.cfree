@@ -112,11 +112,10 @@ service hr.RecruitmentService('config/recruitment-service.ccfg') : version('2.0.
     }
 
     /// The moves HR may make from a board column. Hired only ever comes from a signature.
-    fn hrMayMove(ApplicationStatus from, ApplicationStatus to) -> Boolean {
-        return (from == ApplicationStatus.Applied && to == ApplicationStatus.Screening)
+    fn hrMayMove(ApplicationStatus from, ApplicationStatus to) -> Boolean =>
+        (from == ApplicationStatus.Applied && to == ApplicationStatus.Screening)
             || (from == ApplicationStatus.Screening && to == ApplicationStatus.Interview)
             || (to == ApplicationStatus.Rejected && from != ApplicationStatus.Hired);
-    }
 
     fn receiptOf(recruitDb.JobApplication application) -> ApplicationReceipt =>
         ApplicationReceipt { ...application, reference: application.reference };

@@ -63,9 +63,7 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
     }
 
     struct RequestViewing {
-        UUID listingId;
-        DateTime startsAt;
-        String(500)? note;
+        from viewingDb.Viewing: listingId, startsAt, note;
     }
 
     struct DayLoad {
@@ -128,7 +126,8 @@ service realestate.ViewingService('config/viewing-service.ccfg') : version('2.0.
 
         @path('/cancel/:id')
         post cancel(UUID id) : auth(required, providers: [identity]) -> Viewing {
-            let Viewing viewing = Viewing.where(id: id, buyerEmail: Auth.identity.email).first() ?? throw NotYourViewingError();
+            let Viewing viewing = Viewing.where(id: id, buyerEmail: Auth.identity.email).first()
+                ?? throw NotYourViewingError();
             viewing.status = ViewingStatus.Cancelled;
             viewing.save();
             return viewing;

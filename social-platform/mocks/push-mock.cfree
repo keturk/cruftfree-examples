@@ -34,9 +34,7 @@ service social.PushMock('config/mocks/push-mock.ccfg')
 
     struct SendPushRequest {
         String(200) deviceToken;
-        String(120) title;
-        String(400) body;
-        String(120) idempotencyKey;
+        from pushDb.SentPush: title, body, idempotencyKey;
     }
 
     struct PushReceipt {
@@ -57,9 +55,7 @@ service social.PushMock('config/mocks/push-mock.ccfg')
             }
             let SentPush created = SentPush.create({
                 receiptId: $"psh_{Random.string(24, '0123456789abcdef')}",
-                idempotencyKey: request.idempotencyKey,
-                title: request.title,
-                body: request.body,
+                ...request { idempotencyKey, title, body },
                 status: request.deviceToken.startsWith(DEAD_TOKEN_PREFIX) ? PushStatus.Gone : PushStatus.Accepted
             });
             return PushReceipt { id: created.receiptId, status: created.status };

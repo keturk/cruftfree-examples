@@ -143,12 +143,11 @@ service cityservices.RequestService('config/request-service.ccfg') : version('2.
 
     fn viewOf(requestDb.ServiceRequest request) -> RequestView => RequestView { ...request };
 
-    fn pinOf(requestDb.ServiceRequest request) -> RequestPin {
-        return RequestPin {
+    fn pinOf(requestDb.ServiceRequest request) -> RequestPin =>
+        RequestPin {
             ...request,
             point: GeoPoint { latitude: request.latitude ?? 0.0, longitude: request.longitude ?? 0.0 }
         };
-    }
 
     fn advance(requestDb.ServiceRequest request, RequestStatus expected, RequestStatus next, String note) {
         ensure request.status == expected : InvalidTransitionError();

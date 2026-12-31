@@ -136,18 +136,12 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         Int removedThisWeek;
     }
 
-    fn excerptOf(String body) -> String {
-        return body.length > 140 ? body[0..140] : body;
-    }
+    fn excerptOf(String body) -> String => body.length > 140 ? body[0..140] : body;
 
     fn authorFacts() -> AuthorFacts {
         let AuthorFacts facts = PeopleService.PeopleInternalAPI.post.author({ email: Auth.identity.email.toString() });
-        if (!facts.exists) {
-            throw NeedsHandleError();
-        }
-        if (facts.isSuspended) {
-            throw SuspendedError();
-        }
+        ensure facts.exists : NeedsHandleError();
+        ensure !(facts.isSuspended) : SuspendedError();
         return facts;
     }
 
@@ -155,10 +149,8 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
     fn slowDownIfNeeded(String handle) {
         let JSON? seen = redis.PostingWindow.get(handle);
         let Int count = seen != null ? JSON.get(seen, "count").toInteger() : 0;
-        if (count >= POSTS_PER_MINUTE) {
-            throw SlowDownError();
-        }
-        redis.PostingWindow.set(handle, { handle: handle, count: count + 1 });
+        ensure !(count >= POSTS_PER_MINUTE) : SlowDownError();
+        redis.PostingWindow.set(handle, { handle, count: count + 1 });
     }
 
     /// Asking the vendor can only ever make a post wait. A vendor that does not answer never publishes.
@@ -166,7 +158,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         try {
             return ModerationProvider.ModerationAPI.post.review(ReviewRequest { text: body, idempotencyKey: key });
         } catch (Exception e) {
-            Log.warn("Moderation did not answer", { key: key });
+            Log.warn("Moderation did not answer", { key });
             return ReviewResult { id: "", verdict: Verdict.Hold, reason: "The moderation vendor did not answer" };
         }
     }
@@ -176,12 +168,13 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
             if (word.startsWith("#") && word.length > 1) {
                 let String tag = word[1..word.length].toLowerCase();
                 if (postDb.TagUse.where(tag: tag, postId: post.id).first() == null) {
-                    postDb.TagUse.create({ tag: tag, postId: post.id });
+                    postDb.TagUse.create({ tag, postId: post.id });
                     let postDb.Hashtag? known = postDb.Hashtag.where(tag: tag).first();
                     if (known == null) {
-                        postDb.Hashtag.create({ tag: tag, uses: 1 });
+                        postDb.Hashtag.create({ tag, uses: 1 });
                     } else {
-                        known.uses = known.uses + 1;
+                        let Int nextUses = known.uses + 1;
+                        known.uses = nextUses;
                         known.save();
                     }
                 }
@@ -200,9 +193,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
 
     fn visiblePost(UUID id) -> postDb.Post {
         let postDb.Post post = postDb.Post.findOrFail(id);
-        if (post.status != PostStatus.Published) {
-            throw NoSuchPostError();
-        }
+        ensure post.status == PostStatus.Published : NoSuchPostError();
         return post;
     }
 
@@ -263,9 +254,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
             let AuthorFacts me = authorFacts();
             slowDownIfNeeded(me.handle);
             let ReviewResult answer = reviewed(request.body, $"post-{me.handle}-{Random.string(16, '0123456789abcdef')}");
-            if (answer.verdict == Verdict.Reject) {
-                throw RejectedError();
-            }
+            ensure answer.verdict != Verdict.Reject : RejectedError();
             let Post created = Post.create({
                 authorName: me.displayName,
                 authorHandle: me.handle,
@@ -289,7 +278,8 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
                 authorHandle: me.handle,
                 body: request.body
             });
-            post.comments = post.comments + 1;
+            let Int nextComments = post.comments + 1;
+            post.comments = nextComments;
             post.save();
             if (post.authorHandle != me.handle) {
                 dispatch PostCommented(post.id, post.authorHandle, me.displayName, excerptOf(post.body));
@@ -303,7 +293,8 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
             let Post post = visiblePost(id);
             if (Like.where(postId: id, handle: me.handle).first() == null) {
                 Like.create({ postId: id, handle: me.handle });
-                post.likes = post.likes + 1;
+                let Int nextLikes = post.likes + 1;
+                post.likes = nextLikes;
                 post.save();
                 if (post.authorHandle != me.handle) {
                     dispatch PostLiked(post.id, post.authorHandle, me.displayName, excerptOf(post.body));
@@ -345,9 +336,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         @path('/approve/:id')
         post approve(UUID id) : auth(required, providers: [identity], roles: [moderator]) -> Post {
             let Post post = Post.findOrFail(id);
-            if (post.status != PostStatus.Held) {
-                throw AlreadyDecidedError();
-            }
+            ensure post.status == PostStatus.Held : AlreadyDecidedError();
             goLive(post);
             return post;
         }
@@ -355,9 +344,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         @path('/remove/:id')
         post remove(UUID id) : auth(required, providers: [identity], roles: [moderator]) -> Post {
             let Post post = Post.findOrFail(id);
-            if (post.status == PostStatus.Removed) {
-                throw AlreadyDecidedError();
-            }
+            ensure post.status != PostStatus.Removed : AlreadyDecidedError();
             post.status = PostStatus.Removed;
             post.save();
             dispatch PostRemoved(post.authorHandle, excerptOf(post.body));
@@ -367,9 +354,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         @path('/uphold/:id')
         post uphold(UUID id) : auth(required, providers: [identity], roles: [moderator]) -> Report {
             let Report report = Report.findOrFail(id);
-            if (report.status != ReportStatus.Open) {
-                throw AlreadyDecidedError();
-            }
+            ensure report.status == ReportStatus.Open : AlreadyDecidedError();
             report.status = ReportStatus.Upheld;
             report.save();
             let Post post = Post.findOrFail(report.postId);
@@ -384,9 +369,7 @@ service social.PostService('config/post-service.ccfg') : version('2.0.0'), descr
         @path('/dismiss/:id')
         post dismiss(UUID id) : auth(required, providers: [identity], roles: [moderator]) -> Report {
             let Report report = Report.findOrFail(id);
-            if (report.status != ReportStatus.Open) {
-                throw AlreadyDecidedError();
-            }
+            ensure report.status == ReportStatus.Open : AlreadyDecidedError();
             report.status = ReportStatus.Dismissed;
             report.save();
             return report;

@@ -58,10 +58,8 @@ config strings taskapp.Workspace locale "en-US" {
   }
   labels {
     page.Home          = "On your plate";
-    page.Projects      = "Projects";
     page.ProjectBoard  = "Project";
     page.TaskDetail    = "Task";
-    page.NotFound      = "Not found";
     field.NewProject.code = "Code, as in WEB-42";
     field.NewProject.chatChannel = "Chat channel for news";
     field.NewMember.personName = "Name";
@@ -69,17 +67,7 @@ config strings taskapp.Workspace locale "en-US" {
     field.NewMilestone.dueAt = "Due";
     field.NewComment.body = "Comment";
     field.NewBlocker.blockerNumber = "The number of the task it waits on";
-    enum.TaskStatus.Backlog = "Backlog";
     enum.TaskStatus.Todo = "To do";
-    enum.TaskStatus.InProgress = "In progress";
     enum.TaskStatus.Review = "In review";
-    enum.TaskStatus.Done = "Done";
-    enum.Priority.Low = "Low";
-    enum.Priority.Normal = "Normal";
-    enum.Priority.High = "High";
-    enum.Priority.Urgent = "Urgent";
-    enum.ProjectRole.Owner = "Owner";
-    enum.ProjectRole.Editor = "Editor";
-    enum.ProjectRole.Viewer = "Viewer";
   }
 }

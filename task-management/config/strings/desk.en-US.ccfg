@@ -18,12 +18,7 @@ config strings taskapp.Desk locale "en-US" {
     outboxSubtitle   = "Every email the mock vendor accepted. None of them left this machine.";
   }
   labels {
-    page.AllTasks      = "All tasks";
-    page.Notices       = "Notices";
     page.Channels      = "Chat";
-    page.Outbox        = "Outbox";
-    page.NotFound      = "Not found";
-    field.Task.number = "Number";
     field.Task.projectName = "Project";
     field.Task.assigneeName = "With";
     field.Task.dueAt = "Due";
@@ -42,18 +37,7 @@ config strings taskapp.Desk locale "en-US" {
     filter.NoticeList.delivered = "Delivered";
     filter.ChannelPostList.channel = "Channel";
     filter.OutboxList.recipient = "To";
-    enum.TaskStatus.Backlog = "Backlog";
     enum.TaskStatus.Todo = "To do";
-    enum.TaskStatus.InProgress = "In progress";
     enum.TaskStatus.Review = "In review";
-    enum.TaskStatus.Done = "Done";
-    enum.Priority.Low = "Low";
-    enum.Priority.Normal = "Normal";
-    enum.Priority.High = "High";
-    enum.Priority.Urgent = "Urgent";
-    enum.NoticeChannel.Chat = "Chat";
-    enum.NoticeChannel.Email = "Email";
-    enum.DeliveryStatus.Delivered = "Delivered";
-    enum.DeliveryStatus.Bounced = "Bounced";
   }
 }

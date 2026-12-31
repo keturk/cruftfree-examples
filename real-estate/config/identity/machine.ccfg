@@ -9,12 +9,7 @@ config identity machine {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

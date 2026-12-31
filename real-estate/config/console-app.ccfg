@@ -18,7 +18,6 @@ config app realestate.Console {
   profile azure as "azure" extends base {
     web { domain { name = "console.cobblestone.example.com"; } }
   }
-  
   profile production as "prod" extends base {
     web { port = 4300; }
   }

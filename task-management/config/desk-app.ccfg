@@ -14,8 +14,6 @@ config app taskapp.Desk {
   profile azure as "azure" extends base {
     web { domain { name = "desk.millrace.example.com"; } }
   }
-  profile development as "dev" extends azure {
-  }
   profile production as "prod" extends base {
     web { port = 4300; }
   }

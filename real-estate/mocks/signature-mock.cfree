@@ -41,11 +41,7 @@ service realestate.SignatureMock('config/mocks/signature-mock.ccfg')
     }
 
     struct SendEnvelopeRequest {
-        String(200) signerName;
-        Email signerEmail;
-        String(200) documentTitle;
-        Text documentBody;
-        String(120) idempotencyKey;
+        from signatureDb.VendorEnvelope: signerName, signerEmail, documentTitle, documentBody, idempotencyKey;
     }
 
     struct Envelope {
@@ -53,7 +49,8 @@ service realestate.SignatureMock('config/mocks/signature-mock.ccfg')
         EnvelopeStatus status;
     }
 
-    fn answerOf(signatureDb.VendorEnvelope envelope) -> Envelope => Envelope { id: envelope.envelopeId, status: envelope.status };
+    fn answerOf(signatureDb.VendorEnvelope envelope) -> Envelope =>
+        Envelope { id: envelope.envelopeId, status: envelope.status };
 
     // The vendor's public API: exactly the SignatureProvider contract.
     rest_api SignatureAPI : basePath('/v1'), rdbms(signatureDb) {

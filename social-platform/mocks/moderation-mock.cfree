@@ -84,7 +84,7 @@ service social.ModerationMock('config/mocks/moderation-mock.ccfg')
                 reviewId: $"rev_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey,
                 excerpt: request.text.length > 200 ? request.text[0..200] : request.text,
-                verdict: verdict,
+                verdict,
                 reason: reasonFor(verdict, request.text)
             });
             return ReviewResult { id: created.reviewId, verdict: created.verdict, reason: created.reason };

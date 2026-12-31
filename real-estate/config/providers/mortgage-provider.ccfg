@@ -17,12 +17,7 @@ config extern realestate.MortgageProvider {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

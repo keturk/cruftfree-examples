@@ -57,9 +57,8 @@ service healthcare.PharmacyMock('config/mocks/pharmacy-mock.ccfg')
         TicketStatus status;
     }
 
-    fn answerOf(pharmacyDb.PrescriptionTicket ticket) -> PharmacyTicket {
-        return PharmacyTicket { id: ticket.ticketId, status: ticket.status, rejectionReason: ticket.rejectionReason };
-    }
+    fn answerOf(pharmacyDb.PrescriptionTicket ticket) -> PharmacyTicket =>
+        PharmacyTicket { id: ticket.ticketId, status: ticket.status, rejectionReason: ticket.rejectionReason };
 
     // The pharmacy's public API: exactly the PharmacyProvider contract.
     rest_api PharmacyAPI : basePath('/v1'), rdbms(pharmacyDb) {

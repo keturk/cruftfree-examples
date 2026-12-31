@@ -23,12 +23,7 @@ config identity signatureKeys {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

@@ -83,14 +83,9 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
     }
 
     struct NewListing {
-        String(200) title;
+        from listingDb.Listing: title;
         UUID neighbourhoodId;
-        PropertyKind kind;
-        Money price;
-        Int bedrooms;
-        Int bathrooms;
-        Int areaSqm;
-        Text summary;
+        from listingDb.Listing: kind, price, bedrooms, bathrooms, areaSqm, summary;
     }
 
     struct NewPrice {
@@ -100,16 +95,11 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
 
     /// A home in a search. The agent's address stays on the server.
     struct ListingCard {
-        UUID id;
+        from listingDb.Listing: id;
         String title;
         String neighbourhoodName;
         String city;
-        PropertyKind kind;
-        Money price;
-        Int bedrooms;
-        Int bathrooms;
-        Int areaSqm;
-        ListingStatus status;
+        from listingDb.Listing: kind, price, bedrooms, bathrooms, areaSqm, status;
     }
 
     struct PriceStep {
@@ -141,10 +131,9 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
 
     struct ListingFacts {
         String title;
-        ListingStatus status;
-        Money price;
+        from listingDb.Listing: status, price;
         String agentName;
-        Email agentEmail;
+        from listingDb.Listing: agentEmail;
     }
 
     struct ListingNotice {
@@ -193,7 +182,8 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/home/:id')
         get home(UUID id) : auth(public) -> ListingPage {
             let Listing listing = Listing.findOrFail(id);
-            ensure listing.status != ListingStatus.Draft && listing.status != ListingStatus.Withdrawn : NotPublicError();
+            ensure listing.status != ListingStatus.Draft && listing.status != ListingStatus.Withdrawn
+                : NotPublicError();
             return pageOf(listing);
         }
     }
@@ -235,7 +225,8 @@ service realestate.ListingService('config/listing-service.ccfg') : version('2.0.
         @path('/publish/:id')
         post publish(UUID id) : auth(required, providers: [identity], roles: [agent]) -> Listing {
             let Listing listing = ownListing(id);
-            ensure listing.status == ListingStatus.Draft || listing.status == ListingStatus.Withdrawn : WrongStepError();
+            ensure listing.status == ListingStatus.Draft || listing.status == ListingStatus.Withdrawn
+                : WrongStepError();
             listing.status = ListingStatus.Active;
             listing.publishedAt = DateTime.now();
             listing.save();

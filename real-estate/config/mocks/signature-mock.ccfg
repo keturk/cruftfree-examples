@@ -23,16 +23,8 @@ config service realestate.SignatureMock {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
-    
-    
-
     replace rdbms signatureDb from azurePostgres(id: "16d762ac-a7e6-435a-9d65-824e3d23d513", database: "realestate_signature_mock");
   }
 
-  
-
-  
 }

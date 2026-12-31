@@ -23,16 +23,8 @@ config service realestate.MortgageMock {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
-    
-    
-
     replace rdbms mortgageDb from azurePostgres(id: "35b7f362-48ab-4e81-a9ce-575fd502d52f", database: "realestate_mortgage_mock");
   }
 
-  
-
-  
 }

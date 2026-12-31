@@ -55,12 +55,11 @@ service cityservices.FacilityService('config/facility-service.ccfg') : version('
         Boolean isOperational;
     }
 
-    fn pinOf(facilityDb.Facility facility) -> FacilityPin {
-        return FacilityPin {
+    fn pinOf(facilityDb.Facility facility) -> FacilityPin =>
+        FacilityPin {
             ...facility,
             point: GeoPoint { latitude: facility.latitude, longitude: facility.longitude }
         };
-    }
 
     rest_api FacilityAPI : basePath('/api/v1/facilities'), rdbms(facilityDb) {
         resource Facility : only(list), auth(public);

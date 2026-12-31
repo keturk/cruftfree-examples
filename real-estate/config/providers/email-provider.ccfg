@@ -17,12 +17,7 @@ config extern realestate.EmailProvider {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

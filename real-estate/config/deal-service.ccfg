@@ -52,12 +52,7 @@ config service realestate.DealService {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
-    
-    
-
     replicas = 2;
     scaling {
       replicas {
@@ -69,7 +64,4 @@ config service realestate.DealService {
     replace rdbms dealDb from azurePostgres(id: "5d578862-333d-48ca-b15c-e6d249dd8afb", database: "realestate_deal", poolSize: 20, maxOverflow: 10);
   }
 
-  
-
-  
 }

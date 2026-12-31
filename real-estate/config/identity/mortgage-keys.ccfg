@@ -23,12 +23,7 @@ config identity mortgageKeys {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

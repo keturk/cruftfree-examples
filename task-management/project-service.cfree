@@ -82,24 +82,18 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
     }
 
     struct NewMember {
-        UUID projectId;
-        String(200) personName;
-        Email email;
-        ProjectRole role;
+        from projectDb.Member: projectId, personName, email, role;
     }
 
     struct NewMilestone {
-        UUID projectId;
-        String(120) name;
-        DateTime dueAt;
+        from projectDb.Milestone: projectId, name, dueAt;
     }
 
     struct ProjectCard {
-        UUID id;
+        from projectDb.Project: id;
         String name;
         String code;
-        Text summary;
-        ProjectState state;
+        from projectDb.Project: summary, state;
         ProjectRole myRole;
         Int people;
         Int milestonesOpen;
@@ -145,35 +139,28 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
     }
 
     fn myMembership(UUID projectId) -> projectDb.Member {
-        let projectDb.Member? mine = projectDb.Member.where(projectId: projectId, email: Auth.identity.email).first();
-        if (mine == null) {
-            throw NoSuchProjectError();
-        }
+        let projectDb.Member mine = projectDb.Member.where(projectId: projectId, email: Auth.identity.email).first()
+            ?? throw NoSuchProjectError();
         return mine;
     }
 
     fn requireEditor(UUID projectId) {
         let projectDb.Member mine = myMembership(projectId);
-        if (mine.role == ProjectRole.Viewer) {
-            throw EditorsOnlyError();
-        }
+        ensure mine.role != ProjectRole.Viewer : EditorsOnlyError();
     }
 
     fn requireOwner(UUID projectId) {
         let projectDb.Member mine = myMembership(projectId);
-        if (mine.role != ProjectRole.Owner) {
-            throw OwnersOnlyError();
-        }
+        ensure mine.role == ProjectRole.Owner : OwnersOnlyError();
     }
 
-    fn cardOf(projectDb.Project project, ProjectRole role) -> ProjectCard {
-        return ProjectCard {
+    fn cardOf(projectDb.Project project, ProjectRole role) -> ProjectCard =>
+        ProjectCard {
             ...project,
             myRole: role,
             people: projectDb.Member.where(projectId: project.id).count(),
             milestonesOpen: projectDb.Milestone.where(projectId: project.id, isDone: false).count()
         };
-    }
 
     // What someone signed in does. They only ever see projects they are on.
     rest_api ProjectAPI : basePath('/api/v1/projects'), rdbms(projectDb) {
@@ -203,14 +190,9 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
 
         @path('/new')
         post createProject(NewProject request) : auth(required, providers: [identity]) -> Project {
-            if (Project.where(code: request.code).first() != null) {
-                throw CodeTakenError();
-            }
+            ensure Project.where(code: request.code).first() == null : CodeTakenError();
             let Project created = Project.create({
-                name: request.name,
-                code: request.code,
-                summary: request.summary,
-                chatChannel: request.chatChannel
+                ...request { name, code, summary, chatChannel }
             });
             Member.create({
                 projectId: created.id,
@@ -224,15 +206,11 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
         @path('/members')
         post addMember(NewMember request) : auth(required, providers: [identity]) -> Member {
             requireOwner(request.projectId);
-            if (Member.where(projectId: request.projectId, email: request.email).first() != null) {
-                throw AlreadyMemberError();
-            }
+            ensure Member.where(projectId: request.projectId, email: request.email).first() == null
+                : AlreadyMemberError();
             let Project project = Project.findOrFail(request.projectId);
             let Member added = Member.create({
-                projectId: request.projectId,
-                personName: request.personName,
-                email: request.email,
-                role: request.role
+                ...request { projectId, personName, email, role }
             });
             dispatch MemberAdded(project.name, request.personName, request.email.toString(), (Auth.identity.fullName ?? Auth.identity.email).toString());
             return added;
@@ -242,9 +220,9 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
         post removeMember(UUID id) : auth(required, providers: [identity]) -> ProjectPeopleCount {
             let Member member = Member.findOrFail(id);
             requireOwner(member.projectId);
-            if (member.role == ProjectRole.Owner && Member.where(projectId: member.projectId, role: ProjectRole.Owner).count() == 1) {
-                throw LastOwnerError();
-            }
+            ensure member.role != ProjectRole.Owner
+                || Member.where(projectId: member.projectId, role: ProjectRole.Owner).count() != 1
+                : LastOwnerError();
             let UUID projectId = member.projectId;
             member.delete();
             return ProjectPeopleCount { people: Member.where(projectId: projectId).count() };
@@ -253,7 +231,7 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
         @path('/milestones')
         post addMilestone(NewMilestone request) : auth(required, providers: [identity]) -> Milestone {
             requireEditor(request.projectId);
-            return Milestone.create({ projectId: request.projectId, name: request.name, dueAt: request.dueAt });
+            return Milestone.create({ ...request { projectId, name, dueAt } });
         }
 
         @path('/milestones/done/:id')
@@ -304,10 +282,11 @@ service taskapp.ProjectService('config/project-service.ccfg') : version('2.0.0')
             transaction(projectDb) {
                 let Project project = Project.where(id: request.projectId).forUpdate().firstOrFail();
                 number = $"{project.code}-{project.nextNumber}";
-                project.nextNumber = project.nextNumber + 1;
+                let Int followingNumber = project.nextNumber + 1;
+                project.nextNumber = followingNumber;
                 project.save();
             }
-            return TaskNumber { number: number };
+            return TaskNumber { number };
         }
 
         @path('/people')

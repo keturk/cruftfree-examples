@@ -78,9 +78,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
 
     fn myHandle() -> String {
         let AuthorFacts facts = PeopleService.PeopleInternalAPI.post.author({ email: Auth.identity.email.toString() });
-        if (!facts.exists) {
-            throw NeedsHandleError();
-        }
+        ensure facts.exists : NeedsHandleError();
         return facts.handle;
     }
 
@@ -102,15 +100,15 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
                 try {
                     let PushReceipt receipt = PushProvider.PushAPI.post.sendPush(SendPushRequest {
                         deviceToken: device.token,
-                        title: title,
-                        body: body,
+                        title,
+                        body,
                         idempotencyKey: $"{key}-{device.id}"
                     });
                     if (receipt.status == PushStatus.Gone) {
                         device.delete();
                     }
                 } catch (Exception e) {
-                    Log.warn("Push not sent", { handle: handle });
+                    Log.warn("Push not sent", { handle });
                 }
             }
         }
@@ -118,12 +116,14 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
 
     fn emailTo(String handle, String subject, String body, String key) {
         if (wantsEmail(handle)) {
-            let Contact contact = PeopleService.PeopleInternalAPI.post.contact({ handle: handle });
+            let Contact contact = PeopleService.PeopleInternalAPI.post.contact({ handle });
             if (contact.exists) {
                 try {
-                    EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest { to: contact.email, subject: subject, body: body, idempotencyKey: key });
+                    EmailProvider.EmailAPI.post.sendEmail(SendEmailRequest {
+                        to: contact.email, subject, body, idempotencyKey: key
+                    });
                 } catch (Exception e) {
-                    Log.warn("Email not sent", { key: key });
+                    Log.warn("Email not sent", { key });
                 }
             }
         }
@@ -136,18 +136,24 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
         on PostPublished(postId, authorHandle, authorName, excerpt) {
             let Handles followers = PeopleService.PeopleInternalAPI.post.followersOf({ handle: authorHandle });
             for follower in followers.handles {
-                noticeDb.Notice.create({ kind: NoticeKind.NewPost, handle: follower, actorName: authorName, summary: excerpt, postId: postId });
+                noticeDb.Notice.create({
+                    kind: NoticeKind.NewPost, handle: follower, actorName: authorName, summary: excerpt, postId
+                });
                 pushTo(follower, $"{authorName} posted", excerpt, $"post-{postId}");
             }
         }
 
         on PostLiked(postId, authorHandle, likerName, excerpt) {
-            noticeDb.Notice.create({ kind: NoticeKind.Liked, handle: authorHandle, actorName: likerName, summary: excerpt, postId: postId });
+            noticeDb.Notice.create({
+                kind: NoticeKind.Liked, handle: authorHandle, actorName: likerName, summary: excerpt, postId
+            });
             pushTo(authorHandle, $"{likerName} liked your post", excerpt, $"like-{postId}-{likerName}");
         }
 
         on PostCommented(postId, authorHandle, commenterName, excerpt) {
-            noticeDb.Notice.create({ kind: NoticeKind.Commented, handle: authorHandle, actorName: commenterName, summary: excerpt, postId: postId });
+            noticeDb.Notice.create({
+                kind: NoticeKind.Commented, handle: authorHandle, actorName: commenterName, summary: excerpt, postId
+            });
             pushTo(authorHandle, $"{commenterName} commented", excerpt, $"comment-{postId}-{commenterName}");
         }
 
@@ -179,10 +185,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
 
         @path('/read/:id')
         post markRead(UUID id) : auth(required, providers: [identity]) -> Notice {
-            let Notice? notice = Notice.where(id: id, handle: myHandle()).first();
-            if (notice == null) {
-                throw NoSuchNoticeError();
-            }
+            let Notice notice = Notice.where(id: id, handle: myHandle()).first() ?? throw NoSuchNoticeError();
             notice.isRead = true;
             notice.save();
             return notice;
@@ -219,7 +222,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
             let String handle = myHandle();
             let Preference? choice = Preference.where(handle: handle).first();
             if (choice == null) {
-                Preference.create({ handle: handle, pushOn: request.pushOn, emailOn: request.emailOn });
+                Preference.create({ handle, pushOn: request.pushOn, emailOn: request.emailOn });
             } else {
                 choice.pushOn = request.pushOn;
                 choice.emailOn = request.emailOn;
@@ -233,7 +236,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
         post registerDevice(NewDevice request) : auth(required, providers: [identity]) -> UnreadCount {
             let String handle = myHandle();
             if (Device.where(token: request.token).first() == null) {
-                Device.create({ handle: handle, token: request.token });
+                Device.create({ handle, token: request.token });
             }
             return UnreadCount { unread: Notice.where(handle: handle, isRead: false).count() };
         }
@@ -247,7 +250,7 @@ service social.NoticeService('config/notice-service.ccfg') : version('2.0.0'), d
             for notice in unread {
                 let String digestKey = $"digest-{notice.handle}-{week}";
                 if (noticeDb.DigestSent.where(digestKey: digestKey).first() == null) {
-                    noticeDb.DigestSent.create({ digestKey: digestKey });
+                    noticeDb.DigestSent.create({ digestKey });
                     emailTo(notice.handle, "What you missed on Rookery", "You have notifications waiting for you.", digestKey);
                 }
             }

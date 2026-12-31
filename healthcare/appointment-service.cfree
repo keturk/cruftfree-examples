@@ -131,14 +131,13 @@ service healthcare.AppointmentService('config/appointment-service.ccfg') : versi
     }
 
     /// The moves the front desk may make from a board column.
-    fn deskMayMove(AppointmentStatus from, AppointmentStatus to) -> Boolean {
-        return (from == AppointmentStatus.Booked && to == AppointmentStatus.CheckedIn)
+    fn deskMayMove(AppointmentStatus from, AppointmentStatus to) -> Boolean =>
+        (from == AppointmentStatus.Booked && to == AppointmentStatus.CheckedIn)
             || (from == AppointmentStatus.CheckedIn && to == AppointmentStatus.InRoom)
             || (from == AppointmentStatus.InRoom && to == AppointmentStatus.Completed)
             || (from == AppointmentStatus.Booked && to == AppointmentStatus.Cancelled)
             || (from == AppointmentStatus.Booked && to == AppointmentStatus.NoShow)
             || (from == AppointmentStatus.CheckedIn && to == AppointmentStatus.Cancelled);
-    }
 
     // What anyone can read, and what a signed-in patient can do with their own visits.
     rest_api BookingAPI : basePath('/api/v1/booking'), rdbms(appointmentDb) {

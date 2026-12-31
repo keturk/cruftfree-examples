@@ -65,9 +65,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
     }
 
     struct ClaimHandle {
-        String(30) handle;
-        String(80) displayName;
-        Text bio;
+        from peopleDb.Profile: handle, displayName, bio;
     }
 
     struct UpdateProfile {
@@ -78,10 +76,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
     struct ProfileCard {
         String handle;
         String displayName;
-        Text bio;
-        Int followers;
-        Int following;
-        Boolean isSuspended;
+        from peopleDb.Profile: bio, followers, following, isSuspended;
     }
 
     /// Who has signed in. An empty handle means they have not chosen one yet.
@@ -89,9 +84,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
         Boolean hasProfile;
         String handle;
         String displayName;
-        Text bio;
-        Int followers;
-        Int following;
+        from peopleDb.Profile: bio, followers, following;
     }
 
     struct Relation {
@@ -116,7 +109,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
     }
 
     struct HandleQuestion {
-        String handle;
+        String(30) handle;
     }
 
     struct Handles {
@@ -128,25 +121,16 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
         String email;
     }
 
-    fn cardOf(peopleDb.Profile profile) -> ProfileCard {
-        return ProfileCard {
-            ...profile
-        };
-    }
+    fn cardOf(peopleDb.Profile profile) -> ProfileCard => ProfileCard { ...profile };
 
     fn myProfile() -> peopleDb.Profile {
-        let peopleDb.Profile? mine = peopleDb.Profile.where(email: Auth.identity.email).first();
-        if (mine == null) {
-            throw NoProfileError();
-        }
+        let peopleDb.Profile mine = peopleDb.Profile.where(email: Auth.identity.email).first()
+            ?? throw NoProfileError();
         return mine;
     }
 
     fn profileWithHandle(String handle) -> peopleDb.Profile {
-        let peopleDb.Profile? found = peopleDb.Profile.where(handle: handle).first();
-        if (found == null) {
-            throw NoSuchPersonError();
-        }
+        let peopleDb.Profile found = peopleDb.Profile.where(handle: handle).first() ?? throw NoSuchPersonError();
         return found;
     }
 
@@ -157,8 +141,10 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
             transaction(peopleDb) {
                 let peopleDb.Profile follower = peopleDb.Profile.where(handle: followerHandle).forUpdate().firstOrFail();
                 let peopleDb.Profile followed = peopleDb.Profile.where(handle: followedHandle).forUpdate().firstOrFail();
-                follower.following = follower.following - 1;
-                followed.followers = followed.followers - 1;
+                let Int nextFollowing = follower.following - 1;
+                follower.following = nextFollowing;
+                let Int nextFollowers = followed.followers - 1;
+                followed.followers = nextFollowers;
                 follower.save();
                 followed.save();
                 existing.delete();
@@ -196,26 +182,16 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
             }
             return Me {
                 hasProfile: true,
-                handle: mine.handle,
-                displayName: mine.displayName,
-                bio: mine.bio,
-                followers: mine.followers,
-                following: mine.following
+                ...mine { handle, displayName, bio, followers, following }
             };
         }
 
         @path('/claim')
         post claimHandle(ClaimHandle request) : auth(required, providers: [identity]) -> Profile {
-            if (Profile.where(email: Auth.identity.email).first() != null) {
-                throw AlreadyHasProfileError();
-            }
-            if (Profile.where(handle: request.handle).first() != null) {
-                throw HandleTakenError();
-            }
+            ensure Profile.where(email: Auth.identity.email).first() == null : AlreadyHasProfileError();
+            ensure Profile.where(handle: request.handle).first() == null : HandleTakenError();
             return Profile.create({
-                handle: request.handle,
-                displayName: request.displayName,
-                bio: request.bio,
+                ...request { handle, displayName, bio },
                 email: Auth.identity.email
             });
         }
@@ -242,19 +218,17 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
         @path('/follow/:handle')
         post follow(String handle) : auth(required, providers: [identity]) -> Counted {
             let Profile mine = myProfile();
-            if (mine.handle == handle) {
-                throw SelfFollowError();
-            }
+            ensure mine.handle != handle : SelfFollowError();
             let Profile target = profileWithHandle(handle);
-            if (Block.where(blockerHandle: handle, blockedHandle: mine.handle).first() != null) {
-                throw BlockedError();
-            }
+            ensure Block.where(blockerHandle: handle, blockedHandle: mine.handle).first() == null : BlockedError();
             if (Follow.where(followerHandle: mine.handle, followedHandle: handle).first() == null) {
                 transaction(peopleDb) {
                     let Profile follower = Profile.where(handle: mine.handle).forUpdate().firstOrFail();
                     let Profile followed = Profile.where(handle: handle).forUpdate().firstOrFail();
-                    follower.following = follower.following + 1;
-                    followed.followers = followed.followers + 1;
+                    let Int nextFollowing = follower.following + 1;
+                    follower.following = nextFollowing;
+                    let Int nextFollowers = followed.followers + 1;
+                    followed.followers = nextFollowers;
                     follower.save();
                     followed.save();
                     Follow.create({ followerHandle: mine.handle, followedHandle: handle });
@@ -293,7 +267,7 @@ service social.PeopleService('config/people-service.ccfg') : version('2.0.0'), d
             if (found == null) {
                 return AuthorFacts { exists: false, handle: "", displayName: "", isSuspended: false };
             }
-            return AuthorFacts { exists: true, handle: found.handle, displayName: found.displayName, isSuspended: found.isSuspended };
+            return AuthorFacts { exists: true, ...found { handle, displayName, isSuspended } };
         }
 
         @path('/following')

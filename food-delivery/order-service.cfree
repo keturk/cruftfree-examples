@@ -153,12 +153,11 @@ service fooddelivery.OrderService('config/order-service.ccfg') : version('2.0.0'
     }
 
     /// The moves a kitchen may make from a board column.
-    fn kitchenMayMove(OrderStatus from, OrderStatus to) -> Boolean {
-        return (from == OrderStatus.Placed && to == OrderStatus.Preparing)
+    fn kitchenMayMove(OrderStatus from, OrderStatus to) -> Boolean =>
+        (from == OrderStatus.Placed && to == OrderStatus.Preparing)
             || (from == OrderStatus.Preparing && to == OrderStatus.ReadyForPickup)
             || (from == OrderStatus.Placed && to == OrderStatus.Cancelled)
             || (from == OrderStatus.Preparing && to == OrderStatus.Cancelled);
-    }
 
     // A signed-in customer's own cart and orders.
     rest_api CustomerAPI : basePath('/api/v1/customer'), rdbms(orderDb) {

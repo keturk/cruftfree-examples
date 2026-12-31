@@ -23,12 +23,7 @@ config identity emailKeys {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
   }
 
-  
-
-  
 }

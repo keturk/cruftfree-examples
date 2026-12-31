@@ -23,16 +23,8 @@ config service realestate.EmailMock {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
-    
-    
-
     replace rdbms emailDb from azurePostgres(id: "6dc8df95-b8e3-425a-bb2a-1390bd27d805", database: "realestate_email_mock");
   }
 
-  
-
-  
 }

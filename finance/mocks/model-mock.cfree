@@ -30,15 +30,14 @@ service finance.ModelMock('config/mocks/model-mock.ccfg')
 
     fn usage() -> JSON => { input_tokens: 150, output_tokens: 40 };
 
-    fn callTool(String name, JSON input) -> JSON {
-        return {
+    fn callTool(String name, JSON input) -> JSON =>
+        {
             type: "message",
             role: "assistant",
             stop_reason: "tool_use",
             content: [{ type: "tool_use", id: $"toolu_{Random.string(16)}", name, input }],
             usage: usage()
         };
-    }
 
     fn finish(String text) -> JSON {
         modelDb.ModelCall.create({ move: ModelMove.Answer, detail: text });

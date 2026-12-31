@@ -32,7 +32,8 @@ service taskapp.NoticeService('config/notice-service.ccfg') : version('2.0.0'), 
     }
 
     fn deliver(noticeDb.Notice notice) {
-        notice.attempts = notice.attempts + 1;
+        let Int nextAttempts = notice.attempts + 1;
+        notice.attempts = nextAttempts;
         try {
             if (notice.channel == NoticeChannel.Chat) {
                 ChatProvider.ChatAPI.post.postMessage(notice.target, PostMessageRequest { text: notice.body, idempotencyKey: notice.noticeKey });
@@ -52,10 +53,10 @@ service taskapp.NoticeService('config/notice-service.ccfg') : version('2.0.0'), 
             return;
         }
         let noticeDb.Notice notice = noticeDb.Notice.create({
-            channel: channel,
-            target: target,
-            subject: subject,
-            body: body,
+            channel,
+            target,
+            subject,
+            body,
             noticeKey: key
         });
         deliver(notice);

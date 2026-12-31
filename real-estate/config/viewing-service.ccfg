@@ -45,12 +45,7 @@ config service realestate.ViewingService {
     }
   }
 
-  
-
   profile azure as "azure" extends base {
-    
-    
-
     // Consumers run inside the web app, not in separate compute.
     runtime { consumers = "in-process"; }
 
@@ -66,7 +61,4 @@ config service realestate.ViewingService {
     replace pubsub mq from azureEventHubs();
   }
 
-  
-
-  
 }

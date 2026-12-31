@@ -36,10 +36,7 @@ service realestate.MortgageMock('config/mocks/mortgage-mock.ccfg')
     }
 
     struct PreapproveRequest {
-        String(200) applicantName;
-        Email applicantEmail;
-        Money amount;
-        String(120) idempotencyKey;
+        from mortgageDb.LenderAnswer: applicantName, applicantEmail, amount, idempotencyKey;
     }
 
     struct Preapproval {

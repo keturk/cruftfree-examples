@@ -81,11 +81,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
     }
 
     struct NewTask {
-        UUID projectId;
-        String(200) title;
-        Text description;
-        Priority priority;
-        DateTime? dueAt;
+        from taskDb.Task: projectId, title, description, priority, dueAt;
     }
 
     struct MoveTask {
@@ -128,26 +124,20 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
         Int doneThisWeek;
     }
 
-    fn actorName() -> String {
-        return (Auth.identity.fullName ?? Auth.identity.email).toString();
-    }
+    fn actorName() -> String => (Auth.identity.fullName ?? Auth.identity.email).toString();
 
     fn accessTo(UUID projectId) -> ProjectAccess {
         let ProjectAccess access = ProjectService.ProjectInternalAPI.post.access({
-            projectId: projectId,
+            projectId,
             email: Auth.identity.email.toString()
         });
-        if (!access.isMember) {
-            throw NoSuchTaskError();
-        }
+        ensure access.isMember : NoSuchTaskError();
         return access;
     }
 
     fn editableAccess(UUID projectId) -> ProjectAccess {
         let ProjectAccess access = accessTo(projectId);
-        if (!access.canEdit) {
-            throw ReadOnlyError();
-        }
+        ensure access.canEdit : ReadOnlyError();
         return access;
     }
 
@@ -156,7 +146,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             projectId: task.projectId,
             taskNumber: task.number,
             actorName: actorName(),
-            summary: summary
+            summary
         });
     }
 
@@ -181,7 +171,8 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
         let Array<taskDb.Blocker> waiting = taskDb.Blocker.where(blockerTaskId: task.id).all();
         for edge in waiting {
             let taskDb.Task held = taskDb.Task.where(id: edge.taskId).firstOrFail();
-            held.openBlockers = held.openBlockers + 1;
+            let Int nextOpenBlockers = held.openBlockers + 1;
+            held.openBlockers = nextOpenBlockers;
             held.save();
         }
     }
@@ -206,7 +197,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             let ProjectAccess access = accessTo(task.projectId);
             let ProjectPeople team = ProjectService.ProjectInternalAPI.post.people({ projectId: task.projectId });
             return TaskPage {
-                task: task,
+                task,
                 comments: Comment.where(taskId: id).orderBy(createdAt: asc).limit(200).all(),
                 blockers: Blocker.where(taskId: id).limit(50).all(),
                 people: team.people.map(p => PersonRow { personName: p.personName, email: p.email }),
@@ -244,11 +235,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             let TaskNumber issued = ProjectService.ProjectInternalAPI.post.nextNumber({ projectId: request.projectId });
             let Task created = Task.create({
                 number: issued.number,
-                title: request.title,
-                description: request.description,
-                priority: request.priority,
-                dueAt: request.dueAt,
-                projectId: request.projectId,
+                ...request { title, description, priority, dueAt, projectId },
                 projectName: access.projectName,
                 chatChannel: access.chatChannel
             });
@@ -262,9 +249,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             let Task task = Task.findOrFail(id);
             editableAccess(task.projectId);
             let Boolean starting = request.status == TaskStatus.InProgress || request.status == TaskStatus.Review || request.status == TaskStatus.Done;
-            if (starting && task.openBlockers > 0) {
-                throw BlockedError();
-            }
+            ensure !(starting) || !(task.openBlockers > 0) : BlockedError();
             if (task.status == request.status) {
                 return task;
             }
@@ -287,9 +272,7 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
             let Task task = Task.findOrFail(request.taskId);
             editableAccess(task.projectId);
             let ProjectAccess theirs = ProjectService.ProjectInternalAPI.post.access({ projectId: task.projectId, email: request.email });
-            if (!theirs.isMember) {
-                throw NotOnProjectError();
-            }
+            ensure theirs.isMember : NotOnProjectError();
             task.assigneeName = request.personName;
             task.assigneeEmail = request.email;
             task.save();
@@ -316,19 +299,11 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
         post addBlocker(NewBlocker request) : auth(required, providers: [identity]) -> Task {
             let Task task = Task.findOrFail(request.taskId);
             editableAccess(task.projectId);
-            let Task? blocker = Task.where(number: request.blockerNumber, projectId: task.projectId).first();
-            if (blocker == null) {
-                throw NoSuchTaskError();
-            }
-            if (blocker.id == task.id) {
-                throw SelfBlockError();
-            }
-            if (Blocker.where(taskId: blocker.id, blockerTaskId: task.id).first() != null) {
-                throw LoopError();
-            }
-            if (Blocker.where(taskId: task.id, blockerTaskId: blocker.id).first() != null) {
-                throw AlreadyBlockedError();
-            }
+            let Task blocker = Task.where(number: request.blockerNumber, projectId: task.projectId).first()
+                ?? throw NoSuchTaskError();
+            ensure blocker.id != task.id : SelfBlockError();
+            ensure Blocker.where(taskId: blocker.id, blockerTaskId: task.id).first() == null : LoopError();
+            ensure Blocker.where(taskId: task.id, blockerTaskId: blocker.id).first() == null : AlreadyBlockedError();
             Blocker.create({
                 taskId: task.id,
                 blockerTaskId: blocker.id,
@@ -336,7 +311,8 @@ service taskapp.TaskService('config/task-service.ccfg') : version('2.0.0'), desc
                 blockerTitle: blocker.title
             });
             if (blocker.status != TaskStatus.Done) {
-                task.openBlockers = task.openBlockers + 1;
+                let Int nextOpenBlockers = task.openBlockers + 1;
+                task.openBlockers = nextOpenBlockers;
                 task.save();
             }
             logActivity(task, $"is now waiting on {blocker.number}");

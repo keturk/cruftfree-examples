@@ -27,7 +27,7 @@ app taskapp.Workspace('config/workspace-app.ccfg') : version('2.0.0') {
     state Boolean blocking = false;
 
     fn moveTask(UUID id, TaskStatus status) {
-        TaskService.TaskAPI.post.moveTask(id, { status: status });
+        TaskService.TaskAPI.post.moveTask(id, { status });
     }
 
     layout Shell : default {
@@ -318,7 +318,7 @@ app taskapp.Workspace('config/workspace-app.ccfg') : version('2.0.0') {
         data { page = TaskService.TaskAPI.get.page(id: id) : poll(30s); }
 
         fn assignTo(String personName, String email) {
-            TaskService.TaskAPI.post.assign({ taskId: id, personName: personName, email: email });
+            TaskService.TaskAPI.post.assign({ taskId: id, personName, email });
             assigning = false;
             page.refresh();
             Ui.toast(Msg.taskAssigned, tone: success);

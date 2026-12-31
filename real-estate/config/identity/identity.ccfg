@@ -30,8 +30,6 @@ config identity identity {
     }
   }
 
-  
-
   // Entra External ID opens no self-service registration through this generator, so on Azure an
   // administrator creates or invites each account.
   profile azure as "azure" extends base {
@@ -45,7 +43,4 @@ config identity identity {
     }
   }
 
-  
-
-  
 }

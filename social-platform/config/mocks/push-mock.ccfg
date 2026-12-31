@@ -23,15 +23,7 @@ config service social.PushMock {
     }
   }
 
-  profile test as "test" extends base {
-    alias env = "TEST";
-    alias resource = "test";
-  }
-
   profile aws as "aws" extends base {
-    alias env = "AWS";
-    alias resource = "aws";
-
     remoteConfigOps {
       appconfigMinPollSeconds = 15;
     }
@@ -51,13 +43,4 @@ config service social.PushMock {
     replace rdbms pushDb from rdsPostgres(id: "66af5282-1b30-43b4-8556-a4a4545fca96", database: "social_push_mock");
   }
 
-  profile development as "dev" extends aws {
-    alias env = "DEV";
-    alias resource = "dev";
-  }
-
-  profile production as "prod" extends base {
-    alias env = "PROD";
-    alias resource = "prod";
-  }
 }

@@ -115,11 +115,10 @@ service finance.AccountService('config/account-service.ccfg') : version('2.0.0')
         String(200) reason;
     }
 
-    fn outcomeOf(Check check) -> KycStatus {
-        return check.outcome == CheckOutcome.Clear
+    fn outcomeOf(Check check) -> KycStatus =>
+        check.outcome == CheckOutcome.Clear
             ? KycStatus.Clear
             : (check.outcome == CheckOutcome.Declined ? KycStatus.Declined : KycStatus.Pending);
-    }
 
     /// No answer from the vendor means no customer yet: nothing is kept, and they can try again.
     fn runCheck(RegisterRequest request) -> Check {

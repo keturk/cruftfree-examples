@@ -80,19 +80,10 @@ config strings social.Social locale "en-US" {
     emailOff          = "Turn email off";
   }
   labels {
-    page.Explore       = "Explore";
     page.Home          = "Following";
-    page.Search        = "Search";
-    page.Tag           = "Tag";
-    page.Person        = "Person";
     page.PostDetail    = "Post";
     page.Compose       = "New post";
     page.Connect       = "Follow or block";
-    page.JoinIn        = "Join in";
-    page.MyPosts       = "My posts";
-    page.Notifications = "Notifications";
-    page.Settings      = "Settings";
-    page.NotFound      = "Not found";
     field.NewPost.body = "What is on your mind?";
     field.NewComment.body = "Comment";
     field.ClaimHandle.handle = "Handle, as in @kestrel";
@@ -100,15 +91,10 @@ config strings social.Social locale "en-US" {
     field.ClaimHandle.bio = "A line about you";
     field.UpdateProfile.displayName = "Your name";
     field.UpdateProfile.bio = "A line about you";
-    enum.PostStatus.Published = "Published";
     enum.PostStatus.Held = "Waiting for a person";
-    enum.PostStatus.Removed = "Removed";
     enum.ReportReason.Spam = "It is spam";
     enum.ReportReason.Abuse = "It is abusive";
     enum.ReportReason.Other = "Something else";
-    enum.NoticeKind.NewPost = "New post";
-    enum.NoticeKind.NewFollower = "New follower";
-    enum.NoticeKind.Liked = "Liked";
     enum.NoticeKind.Commented = "Comment";
     enum.NoticeKind.PostRemoved = "Removed";
   }

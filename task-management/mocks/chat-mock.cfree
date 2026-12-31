@@ -48,15 +48,13 @@ service taskapp.ChatMock('config/mocks/chat-mock.ccfg')
     rest_api ChatAPI : basePath('/v1'), rdbms(chatDb) {
         @path('/channels/:channel/messages')
         post postMessage(String channel, PostMessageRequest request) : auth(required, providers: [chatKeys]) -> PostedMessage {
-            if (channel == CLOSED_CHANNEL) {
-                throw ChannelClosedError();
-            }
+            ensure channel != CLOSED_CHANNEL : ChannelClosedError();
             let ChannelPost? existing = ChannelPost.where(idempotencyKey: request.idempotencyKey).first();
             if (existing != null) {
                 return PostedMessage { id: existing.messageId, channel: existing.channel };
             }
             let ChannelPost created = ChannelPost.create({
-                channel: channel,
+                channel,
                 text: request.text,
                 messageId: $"msg_{Random.string(24, '0123456789abcdef')}",
                 idempotencyKey: request.idempotencyKey

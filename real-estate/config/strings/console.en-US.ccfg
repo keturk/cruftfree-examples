@@ -60,16 +60,8 @@ config strings realestate.Console locale "en-US" {
     outboxSubtitle    = "Every email the mock vendor accepted. None of them left this machine.";
   }
   labels {
-    
-    
     page.ListingEditor = "Listing";
-    
-    
-    
-    
     page.Envelopes     = "E-signature";
-    
-    
     field.Listing.neighbourhoodName = "Neighbourhood";
     field.Listing.agentName = "Agent";
     field.Listing.publishedAt = "Published";
@@ -111,7 +103,6 @@ config strings realestate.Console locale "en-US" {
     filter.AnswerList.decision = "Decision";
     filter.EnvelopeList.status = "Status";
     filter.OutboxList.recipient = "Recipient";
-    
     enum.ViewingStatus.NoShow = "Missed";
     enum.ContractStatus.AwaitingSignature = "Waiting for a signature";
   }

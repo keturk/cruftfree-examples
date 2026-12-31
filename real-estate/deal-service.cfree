@@ -68,9 +68,7 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
     }
 
     struct MakeOffer {
-        UUID listingId;
-        Money amount;
-        Financing financing;
+        from dealDb.Offer: listingId, amount, financing;
     }
 
     struct DealSummary {
@@ -142,7 +140,8 @@ service realestate.DealService('config/deal-service.ccfg') : version('2.0.0'), d
             let String buyerName = (Auth.identity.fullName ?? Auth.identity.email).toString();
             let ListingFacts listing = ListingService.ListingInternalAPI.get.facts(id: request.listingId);
             ensure listing.status == ListingStatus.Active : NotOnTheMarketError();
-            ensure Offer.where(listingId: request.listingId, buyerEmail: buyerEmail, status: OfferStatus.Submitted).first() == null : AlreadyOfferedError();
+            ensure Offer.where(listingId: request.listingId, buyerEmail: buyerEmail, status: OfferStatus.Submitted).first() == null
+                : AlreadyOfferedError();
             let String? lenderReference = request.financing == Financing.Mortgage ? lenderReferenceFor(request, buyerName, buyerEmail) : null;
             let Offer created = Offer.create({
                 listingId: request.listingId,
