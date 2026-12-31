@@ -58,13 +58,12 @@ service logistics.CarrierMock('config/mocks/carrier-mock.ccfg')
         String(200)? signedBy;
     }
 
-    fn answerOf(carrierDb.PartnerConsignment row) -> Consignment {
-        return Consignment {
+    fn answerOf(carrierDb.PartnerConsignment row) -> Consignment =>
+        Consignment {
             reference: row.reference,
             status: row.status,
             signedBy: row.status == ConsignmentStatus.Delivered ? row.recipientName : null
         };
-    }
 
     // The vendor's public API: exactly the CarrierProvider contract.
     rest_api CarrierAPI : basePath('/v1'), rdbms(carrierDb) {

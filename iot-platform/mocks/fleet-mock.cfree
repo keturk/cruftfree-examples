@@ -75,9 +75,8 @@ service iot.FleetMock('config/mocks/fleet-mock.ccfg')
         String(200)? rejectionReason;
     }
 
-    fn answerOf(fleetDb.GatewayCommand command) -> DeviceCommand {
-        return DeviceCommand { id: command.commandId, status: command.status, rejectionReason: command.rejectionReason };
-    }
+    fn answerOf(fleetDb.GatewayCommand command) -> DeviceCommand =>
+        DeviceCommand { id: command.commandId, status: command.status, rejectionReason: command.rejectionReason };
 
     // The gateway's public API: exactly the FleetProvider contract.
     rest_api FleetAPI : basePath('/v1'), rdbms(fleetDb) {

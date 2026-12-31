@@ -130,13 +130,15 @@ service iot.FirmwareService('config/firmware-service.ccfg') : version('2.0.0'), 
                             if (command.status == CommandStatus.Applied) {
                                 step.status = StepStatus.Updated;
                                 step.save();
-                                rollout.updated = rollout.updated + 1;
+                                let Int nextUpdated = rollout.updated + 1;
+                                rollout.updated = nextUpdated;
                                 DeviceService.DeviceCardAPI.post.firmwareReported({ serialNumber: step.serialNumber, firmwareVersion: rollout.version });
                             } else if (command.status == CommandStatus.Rejected) {
                                 step.status = StepStatus.Refused;
                                 step.refusal = command.rejectionReason;
                                 step.save();
-                                rollout.refused = rollout.refused + 1;
+                                let Int nextRefused = rollout.refused + 1;
+                                rollout.refused = nextRefused;
                             }
                         } catch (Exception e) {
                             Log.warn("Fleet gateway not reached", { serialNumber: step.serialNumber });

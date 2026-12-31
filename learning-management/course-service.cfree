@@ -203,13 +203,15 @@ service lms.CourseService('config/course-service.ccfg') : version('2.0.0'), desc
         @path('/lessons')
         post addLesson(AddLessonRequest request) : auth(required, providers: [identity], roles: [instructor]) -> LessonOutline {
             let Course course = Course.findOrFail(request.courseId);
+            let Int nextLessonCount = course.lessonCount + 1;
             let Lesson lesson = Lesson.create({
                 courseId: course.id,
-                position: course.lessonCount + 1,
+                position: nextLessonCount,
                 ...request { title, minutes, body, question, optionA, optionB, optionC, rightAnswer }
             });
-            course.lessonCount = course.lessonCount + 1;
-            course.totalMinutes = course.totalMinutes + request.minutes;
+            course.lessonCount = nextLessonCount;
+            let Int nextTotalMinutes = course.totalMinutes + request.minutes;
+            course.totalMinutes = nextTotalMinutes;
             course.save();
             return outlineOf(lesson);
         }

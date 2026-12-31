@@ -197,7 +197,8 @@ service lms.EnrollmentService('config/enrollment-service.ccfg') : version('2.0.0
             enrollment.lastActiveAt = DateTime.now();
             if (verdict.correct && PassedLesson.where(enrollmentId: enrollment.id, lessonId: request.lessonId).first() == null) {
                 PassedLesson.create({ enrollmentId: enrollment.id, lessonId: request.lessonId });
-                enrollment.lessonsPassed = enrollment.lessonsPassed + 1;
+                let Int nextLessonsPassed = enrollment.lessonsPassed + 1;
+                enrollment.lessonsPassed = nextLessonsPassed;
                 if (enrollment.lessonsPassed >= enrollment.lessonsTotal && enrollment.status == EnrollmentStatus.Active) {
                     enrollment.status = EnrollmentStatus.Completed;
                     enrollment.completedAt = DateTime.now();

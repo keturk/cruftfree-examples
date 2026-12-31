@@ -155,7 +155,8 @@ service logistics.FleetService('config/fleet-service.ccfg') : version('2.0.0'), 
         @path('/distance')
         post addDistance(DistanceReport report) : auth(service, providers: [machine]) -> DistanceAck {
             let Vehicle vehicle = Vehicle.findOrFail(report.vehicleId);
-            vehicle.odometerKm = vehicle.odometerKm + report.distanceKm;
+            let Int nextOdometerKm = vehicle.odometerKm + report.distanceKm;
+            vehicle.odometerKm = nextOdometerKm;
             vehicle.save();
             return DistanceAck { odometerKm: vehicle.odometerKm };
         }

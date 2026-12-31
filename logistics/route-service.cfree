@@ -172,9 +172,9 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
         let Float lastLatitude = 0.0;
         let Float lastLongitude = 0.0;
         for stop in stops {
-            load = load + stop.weightKg;
+            load += stop.weightKg;
             if (!first) {
-                distance = distance + legKm(lastLatitude, lastLongitude, stop.latitude, stop.longitude);
+                distance += legKm(lastLatitude, lastLongitude, stop.latitude, stop.longitude);
             }
             first = false;
             lastLatitude = stop.latitude;
@@ -204,7 +204,8 @@ service logistics.RouteService('config/route-service.ccfg') : version('2.0.0'), 
     fn stopFinished(routeDb.Stop stop) {
         if (stop.routeId != null) {
             let routeDb.DeliveryRoute route = routeDb.DeliveryRoute.findOrFail(stop.routeId);
-            route.doneCount = route.doneCount + 1;
+            let Int nextDoneCount = route.doneCount + 1;
+            route.doneCount = nextDoneCount;
             if (route.doneCount >= route.stopCount) {
                 route.status = RouteStatus.Finished;
                 FleetService.FleetInternalAPI.post.addDistance({ vehicleId: route.vehicleId, distanceKm: Math.ceil(route.distanceKm).toInteger() });
